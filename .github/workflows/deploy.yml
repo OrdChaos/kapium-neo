@@ -39,7 +39,7 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          printf "OPENAI_API_KEY=$OPENAI_API_KEY\nOPENAI_API_BASE=https://api.deepseek.com\nOPENAI_MODEL=deepseek-v4-flash" > .env
+          printf "OPENAI_API_KEY=$OPENAI_API_KEY\nOPENAI_API_BASE=https://api.deepseek.com\nOPENAI_MODEL=deepseek-flash" > .env
           pnpm abbrlink
           pnpm summary
 
