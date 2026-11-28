@@ -368,7 +368,7 @@ int main() {
 
     vector<long long> t(m), w(m), s(m);
 
-    std::priority_queue<long long, std::vector<long long>, std::greater<long long>> line;
+    priority_queue<long long, vector<long long>, greater<long long>> line;
     priority_queue<pair<long long, long long>, vector<pair<long long, long long>>, greater<pair<long long, long long>>> leaving;
 
     vector<long long> res(n, 0);
@@ -731,13 +731,13 @@ $$
 
 然后，我们惊喜地发现，对于只存在 1 个元素的组，顺序对数量为 $0$。也就是说，单元素组对结果的影响为 $0$。
 
-至于如何高效统计每组内的顺序对数量，暴力两两枚举最坏仍是 $O(k^2)$，这里采用**归并排序**在 $O(k \log k)$ 内完成计数：在合并左右两个已经按升序排好的子区间 `[l, mid]` 与 `[mid + 1, r]` 时，只要左指针元素满足 `gr[i] <= gr[j]`，由于右半边从 `j` 到 `r` 的所有元素均大于等于 `gr[j]`，它们必然也都大于等于 `gr[i]`，因此 `gr[i]` 可以一次性与右侧剩余元素构成 `r - j + 1` 个顺序对，直接累加进答案即可。
+至于如何高效统计每组内的顺序对数量，暴力两两枚举最坏仍是 $O(k^2)$，这里采用**归并排序**（[这里](https://www.ordchaos.com/posts/6a062b97/#%E5%BD%92%E5%B9%B6%E6%8E%92%E5%BA%8F)介绍过）在 $O(k \log k)$ 内完成计数：在合并左右两个已经按升序排好的子区间 `[l, mid]` 与 `[mid + 1, r]` 时，只要左指针元素满足 `gr[i] <= gr[j]`，由于右半边从 `j` 到 `r` 的所有元素均大于等于 `gr[j]`，它们必然也都大于等于 `gr[i]`，因此 `gr[i]` 可以一次性与右侧剩余元素构成 `r - j + 1` 个顺序对，直接累加进答案即可。
 
 于是综上所述这种算法是可行的，可喜可贺。
 
 记 $S_{a_1 a_2}$ 为出现次数最多的店铺包含店铺 $a_1$ 和店铺 $a_2$ 时，会出现并列第一的非空连续区间数量。我们根据上述方法能够得到 $S_{12} + S_{23} + S_{13}$。注意，三家店铺销量完全相等的区间同时满足 $c_1 = c_2 \ge c_3$、$c_2 = c_3 \ge c_1$、$c_1 = c_3 \ge c_2$，在 $S_{12} + S_{23} + S_{13}$ 中被重复统计了 **3 次**，根据容斥原理，为了只保留 1 次，我们需要减去 $2$ 倍的三者并列第一区间数。
 
-3 者全部并列第一的情况会更好计数一些。我们可以把时刻 $i$ 对应的二元组 $(P_1(i) - P_2(i), P_1(i) - P_3(i))$（即“店铺 $1$ 和店铺 $2$ 的销量之差，店铺 $1$ 和店铺 $3$ 的销量之差”）作为刻画三家相对销量的**状态**，就和刚刚把“店铺 $1$ 和店铺 $2$ 的销量之差”作为状态一样。从 $0$ 到 $N$ 遍历，在该过程中，同理能知道若有若干时刻处于同一状态（二元组相同），即代表在这些时刻两两组成的区间中，3 家店铺的销量相等。若某状态组内有 $x$ 个元素，由计数原理知其会贡献 $\mathrm{C}_x^2 = \frac{x(x - 1)}{2}$ 个区间。
+3 者全部并列第一的情况会更好计数一些。我们可以把时刻 $i$ 对应的二元组 $(P_1(i) - P_2(i), P_1(i) - P_3(i))$ 即（“店铺 $1$ 和店铺 $2$ 的销量之差，店铺 $1$ 和店铺 $3$ 的销量之差”）作为刻画三家相对销量的**状态**，就和刚刚把“店铺 $1$ 和店铺 $2$ 的销量之差”作为状态一样。从 $0$ 到 $N$ 遍历，在该过程中，同理能知道若有若干时刻处于同一状态（二元组相同），即代表在这些时刻两两组成的区间中，3 家店铺的销量相等。若某状态组内有 $x$ 个元素，由计数原理知其会贡献 $\mathrm{C}_x^2 = \frac{x(x - 1)}{2}$ 个区间。
 
 进而将这些贡献累加得到 $S_{123}$，最终的答案便是
 
@@ -768,7 +768,7 @@ int main() {
         cin >> in;
         in--;
 
-        for (long long j = 0; j < 3; j++) {
+        for(long long j = 0; j < 3; j++) {
             order[j][i] = order[j][i - 1] + (j == in ? 1 : 0);
         }
     }
@@ -787,14 +787,14 @@ int main() {
 
         for(auto &[index, gr] : g) {
             vector<long long> tmp(gr.size());
-            auto merge_sort = [&gr, &tmp](auto&& self, long long l, long long r) -> long long {
+            auto merge_sort = [&gr, &tmp](auto&& self, long long l, long long r) {
                 if (l >= r) return 0;
 
                 long long mid = l + (r - l) / 2;
                 long long cnt = self(self, l, mid) + self(self, mid + 1, r);
 
                 long long i = l, j = mid + 1, k = l;
-                while (i <= mid && j <= r) {
+                while(i <= mid && j <= r) {
                     if (gr[i] <= gr[j]) {
                         cnt += (r - j + 1);
                         tmp[k++] = gr[i++];
@@ -803,10 +803,10 @@ int main() {
                     }
                 }
 
-                while (i <= mid) tmp[k++] = gr[i++];
-                while (j <= r) tmp[k++] = gr[j++];
+                while(i <= mid) tmp[k++] = gr[i++];
+                while(j <= r) tmp[k++] = gr[j++];
 
-                for (long long p = l; p <= r; ++p) {
+                for(long long p = l; p <= r; p++) {
                     gr[p] = tmp[p];
                 }
                 return cnt;
@@ -934,5 +934,9 @@ int main() {
 写这个题解也是个辛苦活啊。
 
 尤其是 G，想到是一回事，解释清楚又是另一回事<span class="heimu" title="你知道得太多了">真的有解释清楚吗？如有</span>。
+
+随附一张 AK 截图：
+
+![](https://blog-pics.ordchaos.com/2026/11/2a733d59a92dce52cde92c8a72bb0543cb1bee353bab7303c4622d8603498873/image.png)
 
 那就这样，886！
