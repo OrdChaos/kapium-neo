@@ -65,26 +65,21 @@ const catHref = post.data.category
       </div>
     </div>
 
-    <div class="relative mt-3">
-      <div class="relative z-10 flex gap-2 overflow-hidden whitespace-nowrap">
-        {
-          post.data.tags?.map((tag: string) => (
-            <a href={`/tags/${encodeURIComponent(tag)}/`}>
-              <Badge
-                variant="outline"
-                class="hover:bg-primary hover:text-primary-foreground shrink-0 cursor-pointer text-xs transition-colors"
-              >
-                {tag}
-              </Badge>
-            </a>
-          ))
-        }
-      </div>
-
-      <div
-        class="from-card pointer-events-none absolute top-0 right-0 flex h-full w-8 items-center justify-end bg-gradient-to-l to-transparent pr-1 text-xs"
-      >
-      </div>
+    <div
+      class="relative z-10 mt-3 flex gap-2 overflow-hidden [mask-image:linear-gradient(to_right,#000_78%,transparent)] whitespace-nowrap"
+    >
+      {
+        post.data.tags?.map((tag: string) => (
+          <a href={`/tags/${encodeURIComponent(tag)}/`}>
+            <Badge
+              variant="outline"
+              class="hover:bg-primary hover:text-primary-foreground shrink-0 cursor-pointer text-xs transition-colors"
+            >
+              {tag}
+            </Badge>
+          </a>
+        ))
+      }
     </div>
   </CardContent>
 </Card>

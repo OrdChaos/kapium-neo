@@ -241,3 +241,30 @@ body {
     opacity: 1;
   }
 }
+
+/* 主题切换期间给所有元素套同一组过渡：
+   否则 html/导航/背景是瞬时换色，而带 transition-colors 的卡片要渐变 300ms，
+   切换过程中会出现"背景已变深、卡片还是白"的错位。
+   统一成 220ms 的颜色过渡后，整页同步淡入到新主题。 */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition:
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    fill 220ms ease,
+    stroke 220ms ease,
+    box-shadow 220ms ease,
+    outline-color 220ms ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition: none !important;
+  }
+}

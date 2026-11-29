@@ -50,7 +50,9 @@ export default function Navbar({ postIds = [] }: NavbarProps) {
 
   const toggleTheme = () => {
     const willDark = !document.documentElement.classList.contains('dark');
-    document.documentElement.classList.toggle('dark', willDark);
+    const setTheme = (window as unknown as { __setTheme?: (dark: boolean) => void }).__setTheme;
+    if (setTheme) setTheme(willDark);
+    else document.documentElement.classList.toggle('dark', willDark);
     setIsDark(willDark);
     localStorage.setItem('theme', willDark ? 'dark' : 'light');
   };
