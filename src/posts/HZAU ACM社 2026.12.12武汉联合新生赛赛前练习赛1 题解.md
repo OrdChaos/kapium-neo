@@ -7,8 +7,8 @@ tags:
 date: '2026-11-28 23:00:00'
 updated: '2026-11-28 23:00:00'
 category: '编程'
-abbrlink: "4a832d8b"
-summary: "这篇博文记录了博主在HZAU-ACM比赛中达成AK（G题为防AK题）后的题解分享，包含多道题目的思路与代码，并以调侃和告别收尾。"
+abbrlink: '4a832d8b'
+summary: '这篇博文记录了博主在HZAU-ACM比赛中达成AK（G题为防AK题）后的题解分享，包含多道题目的思路与代码，并以调侃和告别收尾。'
 ---
 
 酣畅淋漓的比赛说是。
@@ -121,7 +121,7 @@ int main() {
 
     for(int i = 1;i < s.length();i++) {
         if(s[i] < 'A' || s[i] > 'Z') continue;
-        
+
         if(exist.find(s[i - 1]) == exist.end()) {
             cout << "No" << endl;
             return 0;
@@ -388,7 +388,7 @@ int main() {
         }
 
         if(line.empty()) continue;
-        
+
         res[line.top()] += w[i];
         leaving.push(make_pair(t[i] + s[i], line.top()));
         line.pop();
@@ -826,7 +826,7 @@ int main() {
     for(auto &[p, num] : cnt) {
         all += num * (num - 1) / 2;
     }
-    
+
     cout << ans - 2 * all << endl;
 
     return 0;

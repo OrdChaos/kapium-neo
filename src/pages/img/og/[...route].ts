@@ -111,14 +111,14 @@ export const { getStaticPaths, GET } = await OGImageRoute({
       description: {
         color: [113, 118, 126],
         size: 32,
-        weight: 'Medium',
+        weight: 'Normal',
         lineHeight: 1.5,
       },
     },
 
     fonts: [
-      './node_modules/@expo-google-fonts/noto-sans-sc/500Medium/NotoSansSC_500Medium.ttf',
-      './node_modules/@expo-google-fonts/noto-sans-sc/700Bold/NotoSansSC_700Bold.ttf',
+      './node_modules/@fontpkg/sarasa-ui-sc/sarasa-ui-sc-regular.ttf',
+      './node_modules/@fontpkg/sarasa-ui-sc/sarasa-ui-sc-bold.ttf',
     ],
 
     cacheDir: './node_modules/.astro-og-canvas',

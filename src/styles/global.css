@@ -163,8 +163,7 @@ body[data-btt-visible='true'] .toc-mobile-btn {
 
 @theme inline {
   --font-sans:
-    'Inter Variable', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
-    system-ui, sans-serif;
+    'Sarasa UI SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   --font-mono:
     'Maple Mono Normal NL NF CN', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
