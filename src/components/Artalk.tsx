@@ -1,6 +1,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Loader2, Smile, MapPin, Globe, Monitor } from 'lucide-react';
+import {
+  MessageCircle,
+  LoaderCircle,
+  FaceSlightlySmiling,
+  MapPin,
+  Globe,
+  Monitor,
+} from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
@@ -592,7 +599,7 @@ function CommentForm({
               disabled={locked || loading}
               className={showEmoticons ? 'text-primary' : ''}
             >
-              <Smile className="h-5 w-5" />
+              <FaceSlightlySmiling className="h-5 w-5" />
             </Button>
 
             {}
@@ -687,7 +694,7 @@ function CommentForm({
               </Button>
             )}
             <Button type="submit" disabled={locked || loading}>
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
               {conf.sendBtn || '发表评论'}
             </Button>
           </div>
@@ -760,7 +767,7 @@ function CommentForm({
                       }
                     }}
                   >
-                    {captchaVerifying && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                    {captchaVerifying && <LoaderCircle className="mr-1 h-3 w-3 animate-spin" />}
                     验证
                   </Button>
                 </div>
@@ -1374,7 +1381,7 @@ export default function CommentSystem({ path }: { path: string }) {
 
       {loading && comments.length === 0 && (
         <div className="flex justify-center py-12">
-          <Loader2 className="text-primary h-8 w-8 animate-spin" />
+          <LoaderCircle className="text-primary h-8 w-8 animate-spin" />
         </div>
       )}
 
@@ -1410,7 +1417,7 @@ export default function CommentSystem({ path }: { path: string }) {
 
       {conf.pagination?.readMore !== false && nextCursor && (
         <div ref={loaderRef} className="flex justify-center py-8">
-          <Loader2 className="text-primary h-6 w-6 animate-spin" />
+          <LoaderCircle className="text-primary h-6 w-6 animate-spin" />
         </div>
       )}
 
@@ -1518,7 +1525,9 @@ export default function CommentSystem({ path }: { path: string }) {
                             }
                           }}
                         >
-                          {adminCaptchaLoading && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
+                          {adminCaptchaLoading && (
+                            <LoaderCircle className="mr-1 h-3 w-3 animate-spin" />
+                          )}
                           验证
                         </Button>
                       </div>
