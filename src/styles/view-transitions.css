@@ -1,0 +1,45 @@
+/**
+ * 过渡相关的全局规则：
+ * - 页面切换（ClientRouter / View Transition）
+ * - 主题切换（切换期间关闭逐元素过渡，交给整页交叉淡入）
+ */
+/* 页面切换过渡
+   浏览器默认让旧/新快照同时淡入淡出：中段两张快照都半透明，会透出浏览上下文的
+   画布（UA 默认白色，不跟随主题），这就是切换页面时的"闪白/空白"。
+   ::view-transition 上的背景色 Chrome 不会绘制，所以改为：
+   旧快照保持不透明垫底，新快照在其上淡入 —— 任何时刻都有底图，永远不露画布。 */
+/* 恢复普通混合：::view-transition 的 UA 默认用 mix-blend-mode: plus-lighter
+   （为默认的双向淡入淡出设计），替换动画后会把两层叠加提亮成白闪。 */
+::view-transition-image-pair(root) {
+  isolation: auto;
+}
+
+::view-transition-old(root) {
+  animation: none;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: 180ms ease-out both page-transition-fade-in;
+  mix-blend-mode: normal;
+}
+
+@keyframes page-transition-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 主题切换（View Transition）过程中同时关闭逐元素的颜色过渡：
+   卡片/按钮自带 transition-all，若它们各自再跑一遍过渡，会在整页交叉淡入结束后
+   继续"收尾"（不同元素收官时间不同），看起来就是切换完成后又闪一下。 */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}

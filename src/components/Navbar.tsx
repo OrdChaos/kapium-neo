@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { navigate } from 'astro:transitions/client';
 import { cn } from '@/lib/utils';
+import { isDarkTheme, toggleTheme } from '@/lib/theme';
 import { siteConfig } from '@/config/site';
 import { nav } from '@/config/nav';
 import { Button } from '@/components/ui/button';
@@ -22,13 +23,13 @@ export default function Navbar({ postIds = [] }: NavbarProps) {
 
   useEffect(() => {
     setLocation(window.location.pathname);
-    setIsDark(document.documentElement.classList.contains('dark'));
+    setIsDark(isDarkTheme());
 
     const onSwap = () => {
       setLocation(window.location.pathname);
       setIsOpen(false);
       setOpenMenus({});
-      setIsDark(document.documentElement.classList.contains('dark'));
+      setIsDark(isDarkTheme());
     };
     document.addEventListener('astro:after-swap', onSwap);
     return () => document.removeEventListener('astro:after-swap', onSwap);
@@ -48,13 +49,8 @@ export default function Navbar({ postIds = [] }: NavbarProps) {
     }, 150);
   }, []);
 
-  const toggleTheme = () => {
-    const willDark = !document.documentElement.classList.contains('dark');
-    const setTheme = (window as unknown as { __setTheme?: (dark: boolean) => void }).__setTheme;
-    if (setTheme) setTheme(willDark);
-    else document.documentElement.classList.toggle('dark', willDark);
-    setIsDark(willDark);
-    localStorage.setItem('theme', willDark ? 'dark' : 'light');
+  const handleToggleTheme = () => {
+    setIsDark(toggleTheme() === 'dark');
   };
 
   const goRandomPost = () => {
@@ -179,7 +175,7 @@ export default function Navbar({ postIds = [] }: NavbarProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={toggleTheme}
+                  onClick={handleToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
                 >
@@ -314,7 +310,7 @@ export default function Navbar({ postIds = [] }: NavbarProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={toggleTheme}
+                    onClick={handleToggleTheme}
                     title={themeLabel}
                     aria-label={themeLabel}
                   >

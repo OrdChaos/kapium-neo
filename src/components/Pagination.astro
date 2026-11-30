@@ -13,14 +13,24 @@ interface Props {
 const { currentPage, totalPages, class: className } = Astro.props;
 
 const visible = totalPages > 1;
-const desktopSlots = buildPageSlots(currentPage, totalPages, 2);
-const mobileSlots = buildPageSlots(currentPage, totalPages, 1);
+
+/** 两套页码条：移动端 ±1、桌面端 ±2，样式一致，只有可见性与间距不同 */
+const pageBars = [
+  {
+    slots: buildPageSlots(currentPage, totalPages, 1),
+    navClass: 'flex items-center gap-1 sm:hidden',
+  },
+  {
+    slots: buildPageSlots(currentPage, totalPages, 2),
+    navClass: 'hidden items-center gap-2 sm:flex',
+  },
+];
 
 const buttonBase =
   'inline-flex items-center justify-center rounded-md border text-sm tabular-nums select-none transition-all duration-300';
+const buttonSize = 'h-10 min-w-10 px-3';
 const buttonCurrent =
   'bg-primary text-primary-foreground border-primary font-medium cursor-default';
-const buttonSize = 'h-10 min-w-10 px-3';
 const buttonIdle =
   'bg-card border-border text-foreground hover:border-primary/50 hover:bg-muted/50 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50';
 ---
@@ -33,57 +43,32 @@ const buttonIdle =
         className,
       ]}
     >
-      {/* 移动端：页码单行（当前页 ±1） */}
-      <nav class="flex items-center gap-1 sm:hidden" aria-label="分页">
-        {mobileSlots.map((slot) =>
-          slot === 'ellipsis' ? (
-            <span
-              class="text-muted-foreground inline-flex h-10 w-7 items-center justify-center select-none"
-              aria-hidden="true"
-            >
-              <Ellipsis class="h-4 w-4" />
-            </span>
-          ) : (
-            <a
-              href={pageHref(slot)}
-              aria-current={slot === currentPage ? 'page' : undefined}
-              class:list={[
-                buttonBase,
-                buttonSize,
-                slot === currentPage ? buttonCurrent : buttonIdle,
-              ]}
-            >
-              {slot}
-            </a>
-          ),
-        )}
-      </nav>
-
-      {/* 桌面端：页码单行（当前页 ±2） */}
-      <nav class="hidden items-center gap-2 sm:flex" aria-label="分页">
-        {desktopSlots.map((slot) =>
-          slot === 'ellipsis' ? (
-            <span
-              class="text-muted-foreground inline-flex h-10 w-7 items-center justify-center select-none"
-              aria-hidden="true"
-            >
-              <Ellipsis class="h-4 w-4" />
-            </span>
-          ) : (
-            <a
-              href={pageHref(slot)}
-              aria-current={slot === currentPage ? 'page' : undefined}
-              class:list={[
-                buttonBase,
-                buttonSize,
-                slot === currentPage ? buttonCurrent : buttonIdle,
-              ]}
-            >
-              {slot}
-            </a>
-          ),
-        )}
-      </nav>
+      {pageBars.map(({ slots, navClass }) => (
+        <nav class={navClass} aria-label="分页">
+          {slots.map((slot) =>
+            slot === 'ellipsis' ? (
+              <span
+                class="text-muted-foreground inline-flex h-10 w-7 items-center justify-center select-none"
+                aria-hidden="true"
+              >
+                <Ellipsis class="h-4 w-4" />
+              </span>
+            ) : (
+              <a
+                href={pageHref(slot)}
+                aria-current={slot === currentPage ? 'page' : undefined}
+                class:list={[
+                  buttonBase,
+                  buttonSize,
+                  slot === currentPage ? buttonCurrent : buttonIdle,
+                ]}
+              >
+                {slot}
+              </a>
+            ),
+          )}
+        </nav>
+      ))}
 
       {/* 输入跳转 */}
       <form

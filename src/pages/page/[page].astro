@@ -1,14 +1,12 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Pagination from '@/components/Pagination.astro';
 import PostCard from '@/components/PostCard.astro';
 import { siteConfig } from '@/config/site';
-import { POSTS_PER_PAGE } from '@/lib/pagination';
+import { getAllPosts, getPageCount, getPostsPage } from '@/lib/posts';
 
 export async function getStaticPaths() {
-  const allPosts = await getCollection('posts');
-  const totalPages = Math.ceil(allPosts.length / POSTS_PER_PAGE);
+  const totalPages = getPageCount((await getAllPosts()).length);
   return Array.from({ length: Math.max(0, totalPages - 1) }, (_, i) => ({
     params: { page: String(i + 2) },
   }));
@@ -17,13 +15,7 @@ export async function getStaticPaths() {
 const { page: pageParam } = Astro.params;
 const currentPage = Number(pageParam);
 
-const allPosts = (await getCollection('posts')).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-);
-
-const totalPages = Math.ceil(allPosts.length / POSTS_PER_PAGE);
-const startIdx = (currentPage - 1) * POSTS_PER_PAGE;
-const currentPosts = allPosts.slice(startIdx, startIdx + POSTS_PER_PAGE);
+const { posts: currentPosts, totalPages } = await getPostsPage(currentPage);
 ---
 
 <BaseLayout title={`第 ${currentPage} 页`} description={siteConfig.seo.defaultDescription}>

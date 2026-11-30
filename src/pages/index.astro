@@ -1,19 +1,12 @@
 ---
-import { getCollection } from 'astro:content';
 import BannerLayout from '@/layouts/BannerLayout.astro';
 import Pagination from '@/components/Pagination.astro';
 import PostCard from '@/components/PostCard.astro';
 import { siteConfig } from '@/config/site';
-import { POSTS_PER_PAGE } from '@/lib/pagination';
+import { getPostsPage } from '@/lib/posts';
 
 const currentPage = 1;
-
-const allPosts = (await getCollection('posts')).sort(
-  (a, b) => b.data.date.valueOf() - a.data.date.valueOf(),
-);
-
-const totalPages = Math.ceil(allPosts.length / POSTS_PER_PAGE);
-const currentPosts = allPosts.slice(0, POSTS_PER_PAGE);
+const { posts: currentPosts, totalPages } = await getPostsPage(currentPage);
 ---
 
 <BannerLayout
