@@ -64,51 +64,46 @@ const readTime = remarkPluginFrontmatter.readTime || 1;
             <Eye class="h-4 w-4" />
             <UmamiPageViews path={`/posts/${post.data.abbrlink}/`} />
           </div>
-          {
-            post.data.category && (
-              <a href={`/categories/${encodeURIComponent(post.data.category)}/`}>
-                <span class="bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground inline-flex cursor-pointer items-center justify-center rounded-md border border-transparent px-2 py-0.5 text-xs font-medium transition-colors">
-                  {post.data.category}
-                </span>
-              </a>
-            )
-          }
+          {post.data.category && (
+            <a href={`/categories/${encodeURIComponent(post.data.category)}/`}>
+              <span class="bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground inline-flex cursor-pointer items-center justify-center rounded-md border border-transparent px-2 py-0.5 text-xs font-medium transition-colors">
+                {post.data.category}
+              </span>
+            </a>
+          )}
         </div>
 
-        {
-          post.data.tags?.length > 0 && (
-            <div class="flex flex-wrap items-center gap-2">
-              <Tag class="text-muted-foreground h-4 w-4" />
-              <div class="flex flex-wrap gap-2">
-                {post.data.tags.map((tag) => (
-                  <a href={`/tags/${encodeURIComponent(tag)}/`}>
-                    <span class="text-foreground hover:bg-primary hover:text-primary-foreground inline-flex cursor-pointer items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium transition-colors">
-                      {tag}
-                    </span>
-                  </a>
-                ))}
-              </div>
+        {post.data.tags?.length > 0 && (
+          <div class="flex flex-wrap items-center gap-2">
+            <Tag class="text-muted-foreground h-4 w-4" />
+            <div class="flex flex-wrap gap-2">
+              {post.data.tags.map((tag) => (
+                <a href={`/tags/${encodeURIComponent(tag)}/`}>
+                  <span class="text-foreground hover:bg-primary hover:text-primary-foreground inline-flex cursor-pointer items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium transition-colors">
+                    {tag}
+                  </span>
+                </a>
+              ))}
             </div>
-          )
-        }
+          </div>
+        )}
       </div>
 
-      {
-        post.data.summary && (
-          <div class="border-border bg-card hover:border-primary/50 mb-8 rounded-lg border p-4 shadow-md duration-300 hover:shadow-lg">
-            <h3 class="mb-2 flex items-center gap-2 text-base font-semibold">
-              <Bot class="h-6 w-6" />
-              文章摘要
-            </h3>
-            <p class="text-muted-foreground text-sm leading-relaxed">{post.data.summary}</p>
-          </div>
-        )
-      }
+      {post.data.summary && (
+        <div class="border-border bg-card hover:border-primary/50 mb-8 rounded-lg border p-4 shadow-md duration-300 hover:shadow-lg">
+          <h3 class="mb-2 flex items-center gap-2 text-base font-semibold">
+            <Bot class="h-6 w-6" />
+            文章摘要
+          </h3>
+          <p class="text-muted-foreground text-sm leading-relaxed">{post.data.summary}</p>
+        </div>
+      )}
 
       <article
         id="post-content"
         class="prose prose-neutral dark:prose-invert w-full max-w-none"
         aria-label="文章正文"
+        data-pagefind-body
       >
         <Content />
       </article>
@@ -130,65 +125,59 @@ const readTime = remarkPluginFrontmatter.readTime || 1;
       <nav class="mt-4 mb-8 pt-2" aria-label="文章导航">
         <div class="flex flex-col justify-between gap-6 text-sm sm:flex-row">
           <div class="min-w-0 flex-1">
-            {
-              prevPost ? (
-                <a
-                  href={`/posts/${prevPost.data.abbrlink}/`}
-                  class="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
-                >
-                  <div class="text-muted-foreground mb-1 flex items-center gap-2">
-                    <ChevronLeft class="h-4 w-4" />
-                    <span class="font-medium">下一篇</span>
-                  </div>
-                  <div class="group-hover:text-primary line-clamp-2 font-medium transition-colors">
-                    {prevPost.data.title}
-                  </div>
-                </a>
-              ) : (
-                <div class="border-border bg-muted/30 text-muted-foreground rounded-lg border p-4">
-                  <div class="mb-1 flex items-center gap-2">
-                    <ChevronLeft class="h-4 w-4" />
-                    <span class="font-medium">下一篇</span>
-                  </div>
-                  <div class="line-clamp-2">已是最新文章</div>
+            {prevPost ? (
+              <a
+                href={`/posts/${prevPost.data.abbrlink}/`}
+                class="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
+              >
+                <div class="text-muted-foreground mb-1 flex items-center gap-2">
+                  <ChevronLeft class="h-4 w-4" />
+                  <span class="font-medium">下一篇</span>
                 </div>
-              )
-            }
+                <div class="group-hover:text-primary line-clamp-2 font-medium transition-colors">
+                  {prevPost.data.title}
+                </div>
+              </a>
+            ) : (
+              <div class="border-border bg-muted/30 text-muted-foreground rounded-lg border p-4">
+                <div class="mb-1 flex items-center gap-2">
+                  <ChevronLeft class="h-4 w-4" />
+                  <span class="font-medium">下一篇</span>
+                </div>
+                <div class="line-clamp-2">已是最新文章</div>
+              </div>
+            )}
           </div>
           <div class="min-w-0 flex-1 text-right sm:text-left">
-            {
-              nextPost ? (
-                <a
-                  href={`/posts/${nextPost.data.abbrlink}/`}
-                  class="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
-                >
-                  <div class="text-muted-foreground mb-1 flex items-center justify-end gap-2 sm:justify-start">
-                    <span class="font-medium">上一篇</span>
-                    <ChevronRight class="h-4 w-4" />
-                  </div>
-                  <div class="group-hover:text-primary line-clamp-2 font-medium transition-colors">
-                    {nextPost.data.title}
-                  </div>
-                </a>
-              ) : (
-                <div class="border-border bg-muted/30 text-muted-foreground rounded-lg border p-4">
-                  <div class="mb-1 flex items-center justify-end gap-2 sm:justify-start">
-                    <span class="font-medium">上一篇</span>
-                    <ChevronRight class="h-4 w-4" />
-                  </div>
-                  <div class="line-clamp-2">已是最旧文章</div>
+            {nextPost ? (
+              <a
+                href={`/posts/${nextPost.data.abbrlink}/`}
+                class="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
+              >
+                <div class="text-muted-foreground mb-1 flex items-center justify-end gap-2 sm:justify-start">
+                  <span class="font-medium">上一篇</span>
+                  <ChevronRight class="h-4 w-4" />
                 </div>
-              )
-            }
+                <div class="group-hover:text-primary line-clamp-2 font-medium transition-colors">
+                  {nextPost.data.title}
+                </div>
+              </a>
+            ) : (
+              <div class="border-border bg-muted/30 text-muted-foreground rounded-lg border p-4">
+                <div class="mb-1 flex items-center justify-end gap-2 sm:justify-start">
+                  <span class="font-medium">上一篇</span>
+                  <ChevronRight class="h-4 w-4" />
+                </div>
+                <div class="line-clamp-2">已是最旧文章</div>
+              </div>
+            )}
           </div>
         </div>
       </nav>
 
-      {
-        artalkConfig.enabled && (
-          <Artalk client:only="react" path={`/posts/${post.data.abbrlink}/`} />
-        )
-      }
+      {artalkConfig.enabled && (
+        <Artalk client:only="react" path={`/posts/${post.data.abbrlink}/`} />
+      )}
     </div>
 
     <Toc

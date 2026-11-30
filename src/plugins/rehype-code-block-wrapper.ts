@@ -65,6 +65,8 @@ function createWrapper(preNode: Element): Element {
         tagName: 'div',
         properties: {
           className: ['code-block-header'],
+          // 语言标签和复制按钮不该进搜索索引
+          'data-pagefind-ignore': '',
         },
         children: [
           {

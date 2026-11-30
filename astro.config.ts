@@ -22,9 +22,11 @@ import { remarkReadingTime } from './src/plugins/remark-reading-time.ts';
 import { rehypeFootnoteTooltip } from './src/plugins/rehype-footnote-tooltip.ts';
 import { rehypeCodeBlockWrapper } from './src/plugins/rehype-code-block-wrapper.ts';
 import { rehypePicture } from './src/plugins/rehype-picture.ts';
+import { rehypePagefindIgnoreMath } from './src/plugins/rehype-pagefind-ignore-math.ts';
 
 import photosuite from 'photosuite';
 import sitemap from '@astrojs/sitemap';
+import pagefind from 'astro-pagefind';
 
 import { siteConfig } from './src/config/site';
 
@@ -52,6 +54,7 @@ export default defineConfig({
   integrations: [
     react(),
     icon(),
+    pagefind(),
     sitemap(),
     sitemapAlias,
     photosuite({
@@ -108,6 +111,7 @@ export default defineConfig({
       ],
       rehypePlugins: [
         rehypeKatex,
+        rehypePagefindIgnoreMath,
         rehypeSlug,
         rehypeFootnoteTooltip,
         rehypeCodeBlockWrapper,

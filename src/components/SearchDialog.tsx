@@ -1,27 +1,38 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search, Clock, X } from 'lucide-react';
-import MiniSearch from 'minisearch';
 import { cn } from '@/lib/utils';
 
-interface SearchResult {
-  id: string;
-  title: string;
+interface PagefindSearchResult {
+  url: string;
   excerpt: string;
-  category: string;
-  content?: string;
-  tags?: string[];
+  meta: { title?: string; category?: string; [key: string]: string | undefined };
 }
+
+interface PagefindModule {
+  options: (opts: Record<string, unknown>) => Promise<void>;
+  init?: () => Promise<void>;
+  search: (
+    query: string,
+    opts?: Record<string, unknown>,
+  ) => Promise<{ results: Array<{ data: () => Promise<PagefindSearchResult> }> }>;
+}
+
+type IndexState = 'idle' | 'loading' | 'ready' | 'unavailable';
 
 const STORAGE_KEY = 'searchHistory';
 const MAX_HISTORY = 10;
+const MAX_RESULTS = 12;
 
 export default function SearchDialog() {
   const [open, setOpen] = useState(false);
   const [visible, setVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [results, setResults] = useState<SearchResult[]>([]);
   const [searchHistory, setSearchHistory] = useState<string[]>([]);
-  const [miniSearch, setMiniSearch] = useState<MiniSearch | null>(null);
+  const [pagefind, setPagefind] = useState<PagefindModule | null>(null);
+  const [indexState, setIndexState] = useState<IndexState>('idle');
+  const [hits, setHits] = useState<PagefindSearchResult[]>([]);
+  const loadedRef = useRef(false);
+  const loadingRef = useRef(false);
 
   useEffect(() => {
     const onOpenSearch = () => setOpen(true);
@@ -65,105 +76,70 @@ export default function SearchDialog() {
   useEffect(() => {
     const history = localStorage.getItem(STORAGE_KEY);
     if (history) setSearchHistory(JSON.parse(history));
-
-    fetch('/data/searchResults.json')
-      .then((res) => res.json())
-      .then((data: SearchResult[]) => {
-        setResults(data);
-        const ms = new MiniSearch({
-          fields: ['title', 'excerpt', 'content', 'category', 'tags'],
-          storeFields: ['title', 'excerpt', 'category', 'tags', 'originalId', 'content'],
-          searchOptions: {
-            boost: { title: 3, excerpt: 2, tags: 2, category: 1, content: 1 },
-            fuzzy: (term: string) => (term.length > 6 ? 0.1 : 0),
-            prefix: (term: string) => term.length > 2,
-            combineWith: 'AND',
-          },
-          tokenize: (string: string) => {
-            const words = string.split(/[\s\-.,，。、；：？！()[\]【】「」『』《》〈〉"'“”‘’]+/);
-            const chineseChars = string.match(/[\u4e00-\u9fa5]/g) || [];
-            return [...words, ...chineseChars].filter(Boolean);
-          },
-        });
-
-        ms.addAll(
-          data.map((item, idx) => ({
-            id: idx.toString(),
-            originalId: item.id,
-            title: item.title,
-            excerpt: item.excerpt,
-            category: item.category,
-            tags: item.tags || [],
-            content: item.content || '',
-          })),
-        );
-        setMiniSearch(ms);
-      })
-      .catch((err) => {
-        console.error('Failed to load search data:', err);
-        setResults([]);
-      });
   }, []);
 
-  const extractRelevantSnippet = (content: string, query: string): string => {
-    if (!content) return '';
-    const lowerContent = content.toLowerCase();
-    const lowerQuery = query.toLowerCase();
-    const index = lowerContent.indexOf(lowerQuery);
-    if (index === -1) return '';
-    const start = Math.max(0, index - 50);
-    const end = Math.min(content.length, index + query.length + 100);
-    let snippet = content.slice(start, end);
-    if (start > 0) snippet = `...${snippet}`;
-    if (end < content.length) snippet = `${snippet}...`;
-    return snippet;
-  };
+  // 索引第一次打开搜索框时才加载，避免每个页面都拉一遍 Pagefind
+  useEffect(() => {
+    if (!open || loadedRef.current || loadingRef.current) return;
 
-  const searchResults = useMemo(() => {
-    if (!searchQuery.trim() || !miniSearch) return [];
-    try {
-      const rawResults = miniSearch.search(searchQuery.trim());
-      return rawResults.map((result) => {
-        const resultData = result as unknown as SearchResult & {
-          originalId: string;
-        };
-        const snippet = extractRelevantSnippet(resultData.content || '', searchQuery);
-        return {
-          id: resultData.originalId,
-          title: resultData.title,
-          excerpt: snippet || resultData.excerpt,
-          category: resultData.category,
-          tags: resultData.tags,
-        };
-      });
-    } catch (e) {
-      console.error('Search error:', e);
-      return [];
+    loadingRef.current = true;
+    let cancelled = false;
+    setIndexState('loading');
+
+    (async () => {
+      try {
+        // 运行期拼接路径，避免打包器尝试解析构建产物里的 /pagefind
+        const modulePath = `${'/pagefind/pagefind.js'}`;
+        const mod = (await import(/* @vite-ignore */ modulePath)) as PagefindModule;
+
+        await mod.options({ excerptLength: 30 });
+        await mod.init?.();
+
+        if (cancelled) return;
+
+        loadedRef.current = true;
+        setPagefind(mod);
+        setIndexState('ready');
+      } catch {
+        if (cancelled) return;
+        setIndexState('unavailable');
+      } finally {
+        if (!loadedRef.current) loadingRef.current = false;
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  // 输入防抖后查询 Pagefind
+  useEffect(() => {
+    const query = searchQuery.trim();
+
+    if (!query || !pagefind) {
+      setHits([]);
+      return;
     }
-  }, [searchQuery, miniSearch]);
 
-  const fallbackResults = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    const trimmedQuery = searchQuery.trim().toLowerCase();
-    const filtered = results.filter((result) => {
-      const titleMatch = result.title.toLowerCase().includes(trimmedQuery);
-      const excerptMatch = result.excerpt.toLowerCase().includes(trimmedQuery);
-      const contentMatch = result.content?.toLowerCase().includes(trimmedQuery);
-      return titleMatch || excerptMatch || contentMatch;
-    });
-    return filtered.map((result) => {
-      const snippet = extractRelevantSnippet(result.content || '', searchQuery);
-      return { ...result, excerpt: snippet || result.excerpt };
-    });
-  }, [searchQuery, results]);
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const { results } = await pagefind.search(query);
+        const data = await Promise.all(
+          results.slice(0, MAX_RESULTS).map((result) => result.data()),
+        );
+        if (!cancelled) setHits(data);
+      } catch {
+        if (!cancelled) setHits([]);
+      }
+    }, 120);
 
-  const displayResults = useMemo(() => {
-    if (!searchQuery.trim()) return [];
-    if (searchResults.length > 0 && searchResults.length < results.length) return searchResults;
-    if (fallbackResults.length > 0 && fallbackResults.length < results.length)
-      return fallbackResults;
-    return [];
-  }, [searchResults, fallbackResults, searchQuery, results]);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, pagefind]);
 
   const addToHistory = (query: string) => {
     if (!query.trim()) return;
@@ -211,6 +187,23 @@ export default function SearchDialog() {
     }
     closeDialog();
   };
+
+  // Pagefind 对 zh 索引会做字符级兜底匹配：查一个不存在的西文词（如 Kotlin）会命中
+  // 正文里单独的 "k"。这里对「单个纯西文词」做一次校验：标题和摘要里完全没出现就丢弃。
+  const visibleHits = (() => {
+    const query = searchQuery.trim();
+    const isLatinWord = /^[a-z0-9][a-z0-9'._-]*$/i.test(query) && query.length >= 3;
+    if (!isLatinWord) return hits;
+
+    const needle = query.toLowerCase();
+    return hits.filter((hit) => {
+      const title = hit.meta?.title ?? '';
+      const text = hit.excerpt.replace(/<[^>]+>/g, ' ');
+      return `${title} ${text}`.toLowerCase().includes(needle);
+    });
+  })();
+
+  const noResults = indexState === 'ready' && searchQuery.trim() !== '' && visibleHits.length === 0;
 
   if (!open) return null;
 
@@ -309,26 +302,33 @@ export default function SearchDialog() {
 
           {searchQuery && (
             <div className="scrollbar-search max-h-[60vh] space-y-2 overflow-y-auto p-1">
-              {displayResults.length > 0 ? (
-                displayResults.map((result) => (
+              {indexState === 'unavailable' ? (
+                <div className="text-muted-foreground py-8 text-center">
+                  搜索索引不可用，请先执行一次构建（pnpm build）
+                </div>
+              ) : visibleHits.length > 0 ? (
+                visibleHits.map((hit) => (
                   <a
-                    key={result.id}
-                    href={`/posts/${result.id}/`}
+                    key={hit.url}
+                    href={hit.url}
                     onClick={handleResultClick}
                     className="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
                   >
                     <div className="mb-2 flex items-center gap-2">
                       <h3 className="group-hover:text-primary font-semibold transition-colors">
-                        {highlightText(result.title, searchQuery)}
+                        {highlightText(hit.meta?.title || hit.url, searchQuery)}
                       </h3>
                     </div>
-                    <p className="text-muted-foreground line-clamp-2 text-sm">
-                      {highlightText(result.excerpt, searchQuery)}
-                    </p>
+                    <p
+                      className="text-muted-foreground line-clamp-2 text-sm [&_mark]:rounded [&_mark]:bg-yellow-200 [&_mark]:px-0.5 [&_mark]:text-inherit dark:[&_mark]:bg-yellow-800"
+                      dangerouslySetInnerHTML={{ __html: hit.excerpt }}
+                    />
                   </a>
                 ))
-              ) : (
+              ) : noResults ? (
                 <div className="text-muted-foreground py-8 text-center">未找到相关文章</div>
+              ) : (
+                <div className="text-muted-foreground py-8 text-center">搜索中…</div>
               )}
             </div>
           )}

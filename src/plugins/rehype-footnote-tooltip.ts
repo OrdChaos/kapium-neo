@@ -32,6 +32,8 @@ export function rehypeFootnoteTooltip() {
         tagName: 'span',
         properties: {
           className: ['footnote-tooltip'],
+          // 提示里的文字和页面脚注区重复，避免被索引两遍
+          'data-pagefind-ignore': '',
         },
         children: [{ type: 'text', value: text }],
       };
