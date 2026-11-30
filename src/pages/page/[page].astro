@@ -20,9 +20,7 @@ const { posts: currentPosts, totalPages } = await getPostsPage(currentPage);
 
 <BaseLayout title={`第 ${currentPage} 页`} description={siteConfig.seo.defaultDescription}>
   <div class="container mx-auto px-4 pt-8 pb-12 sm:pt-10">
-    <header
-      class="border-border mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b pb-4 sm:mb-8"
-    >
+    <header class="border-border mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-b pb-4 sm:mb-8">
       <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 class="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">全部文章</h1>
         <span class="text-muted-foreground text-sm tabular-nums">
@@ -39,7 +37,9 @@ const { posts: currentPosts, totalPages } = await getPostsPage(currentPage);
     </header>
 
     <div class="grid w-full max-w-full gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {currentPosts.map((post) => <PostCard post={post} />)}
+      {currentPosts.map((post) => (
+        <PostCard post={post} />
+      ))}
     </div>
 
     <Pagination currentPage={currentPage} totalPages={totalPages} />

@@ -18,7 +18,9 @@ const { posts: currentPosts, totalPages } = await getPostsPage(currentPage);
 >
   <div class="container mx-auto px-4 py-12">
     <div class="grid w-full max-w-full gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {currentPosts.map((post) => <PostCard post={post} />)}
+      {currentPosts.map((post) => (
+        <PostCard post={post} />
+      ))}
     </div>
 
     <Pagination currentPage={currentPage} totalPages={totalPages} />

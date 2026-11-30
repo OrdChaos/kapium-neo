@@ -15,47 +15,41 @@ import Users from '@lucide/astro/icons/users';
     <div class="mx-auto max-w-6xl space-y-12">
       <section aria-label="友情链接">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {
-            friendLinks.map((link) => (
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="group border-border bg-card hover:border-primary/50 hover:bg-muted/50 flex items-start gap-4 rounded-lg border p-4 transition-colors"
-              >
-                <span class="friend-avatar border-border block h-14 w-14 shrink-0 overflow-hidden rounded-full border-2">
-                  <BlogPicsPicture path={link.avatar} alt={link.name} />
-                </span>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-2">
-                    <h3 class="group-hover:text-primary truncate font-semibold transition-colors">
-                      {link.name}
-                    </h3>
-                    <ExternalLink class="text-muted-foreground h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
-                  </div>
-                  <p class="text-muted-foreground mt-1 line-clamp-2 text-sm leading-relaxed">
-                    {link.description}
-                  </p>
+          {friendLinks.map((link) => (
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group border-border bg-card hover:border-primary/50 hover:bg-muted/50 flex items-start gap-4 rounded-lg border p-4 transition-colors"
+            >
+              <span class="friend-avatar border-border block h-14 w-14 shrink-0 overflow-hidden rounded-full border-2">
+                <BlogPicsPicture path={link.avatar} alt={link.name} />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="group-hover:text-primary truncate font-semibold transition-colors">
+                    {link.name}
+                  </h3>
+                  <ExternalLink class="text-muted-foreground h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
-              </a>
-            ))
-          }
+                <p class="text-muted-foreground mt-1 line-clamp-2 text-sm leading-relaxed">
+                  {link.description}
+                </p>
+              </div>
+            </a>
+          ))}
         </div>
 
-        {
-          friendLinks.length === 0 && (
-            <div class="border-border bg-muted/30 flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
-              <Users class="text-muted-foreground/50 h-12 w-12" />
-              <p class="text-muted-foreground mt-4">暂无友链，欢迎来申请哦～</p>
-            </div>
-          )
-        }
+        {friendLinks.length === 0 && (
+          <div class="border-border bg-muted/30 flex flex-col items-center justify-center rounded-lg border border-dashed py-16 text-center">
+            <Users class="text-muted-foreground/50 h-12 w-12" />
+            <p class="text-muted-foreground mt-4">暂无友链，欢迎来申请哦～</p>
+          </div>
+        )}
       </section>
 
       <section>
-        <div
-          class="border-border bg-card hover:border-primary/50 rounded-xl border p-6 shadow-md transition-all duration-300 hover:shadow-lg"
-        >
+        <div class="border-border bg-card hover:border-primary/50 rounded-xl border p-6 shadow-md transition-all duration-300 hover:shadow-lg">
           <h2 class="mb-4 flex items-center gap-2 text-lg font-semibold">
             <Info class="h-5 w-5" />
             交换友链
@@ -85,13 +79,11 @@ import Users from '@lucide/astro/icons/users';
         </div>
       </section>
 
-      {
-        artalkConfig.enabled && (
-          <section aria-label="评论区域">
-            <Artalk client:only="react" path={`/links/`} />
-          </section>
-        )
-      }
+      {artalkConfig.enabled && (
+        <section aria-label="评论区域">
+          <Artalk client:only="react" path={`/links/`} />
+        </section>
+      )}
     </div>
   </div>
 </BannerLayout>

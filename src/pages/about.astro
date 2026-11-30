@@ -52,277 +52,255 @@ const compactBadgeClass = 'px-2.5 py-1 font-normal';
                 {profile.name}
               </CardTitle>
 
-              {
-                profile.titleFull && (
-                  <div class="text-foreground mt-2 flex items-center justify-center gap-2 font-medium md:justify-start">
-                    <Sparkles class="text-primary h-4 w-4 shrink-0" />
-                    <span>{profile.titleFull}</span>
-                  </div>
-                )
-              }
+              {profile.titleFull && (
+                <div class="text-foreground mt-2 flex items-center justify-center gap-2 font-medium md:justify-start">
+                  <Sparkles class="text-primary h-4 w-4 shrink-0" />
+                  <span>{profile.titleFull}</span>
+                </div>
+              )}
 
-              {
-                (profile.title || profile.location) && (
-                  <div class="text-muted-foreground mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm md:justify-start">
-                    {profile.title && (
-                      <span class="flex items-center gap-1.5">
-                        <Briefcase class="h-4 w-4 shrink-0" />
-                        {profile.title}
-                      </span>
-                    )}
+              {(profile.title || profile.location) && (
+                <div class="text-muted-foreground mt-3 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm md:justify-start">
+                  {profile.title && (
+                    <span class="flex items-center gap-1.5">
+                      <Briefcase class="h-4 w-4 shrink-0" />
+                      {profile.title}
+                    </span>
+                  )}
 
-                    {profile.location && (
-                      <span class="flex items-center gap-1.5">
-                        <MapPin class="h-4 w-4 shrink-0" />
-                        {profile.location}
-                      </span>
-                    )}
-                  </div>
-                )
-              }
+                  {profile.location && (
+                    <span class="flex items-center gap-1.5">
+                      <MapPin class="h-4 w-4 shrink-0" />
+                      {profile.location}
+                    </span>
+                  )}
+                </div>
+              )}
 
-              {
-                profile.socialLinks && profile.socialLinks.length > 0 && (
-                  <div class="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
-                    {profile.socialLinks.map((social) => (
-                      <Tooltip label={social.platform}>
-                        <a
-                          href={social.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`访问 ${social.platform}`}
-                          class="border-border/70 text-muted-foreground hover:border-primary/30 hover:bg-muted/40 hover:text-foreground flex h-9 w-9 items-center justify-center rounded-md border transition-colors"
-                        >
-                          <Icon name={social.icon} class="h-4.5 w-4.5" />
-                        </a>
-                      </Tooltip>
-                    ))}
-                  </div>
-                )
-              }
+              {profile.socialLinks && profile.socialLinks.length > 0 && (
+                <div class="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
+                  {profile.socialLinks.map((social) => (
+                    <Tooltip label={social.platform}>
+                      <a
+                        href={social.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`访问 ${social.platform}`}
+                        class="border-border/70 text-muted-foreground hover:border-primary/30 hover:bg-muted/40 hover:text-foreground flex h-9 w-9 items-center justify-center rounded-md border transition-colors"
+                      >
+                        <Icon name={social.icon} class="h-4.5 w-4.5" />
+                      </a>
+                    </Tooltip>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </CardHeader>
 
-        {
-          profile.bio && (
-            <CardContent>
-              <div class="border-border/70 border-t pt-5">
-                <p class="text-muted-foreground text-center text-sm leading-7 md:text-left md:text-base">
-                  {profile.bio}
-                </p>
-              </div>
-            </CardContent>
-          )
-        }
+        {profile.bio && (
+          <CardContent>
+            <div class="border-border/70 border-t pt-5">
+              <p class="text-muted-foreground text-center text-sm leading-7 md:text-left md:text-base">
+                {profile.bio}
+              </p>
+            </div>
+          </CardContent>
+        )}
       </Card>
 
       <!-- MBTI 与身份认同 -->
-      {
-        (hasMbti || hasIdentity) && (
-          <div class="grid items-stretch gap-6 md:grid-cols-2">
-            {hasMbti && (
-              <SectionCard title="MBTI 人格" icon={Zap} class="h-full" contentClass="space-y-5">
-                <div>
-                  <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <span class="text-primary text-2xl font-semibold tracking-tight">
-                      {profile.mbti}
-                    </span>
+      {(hasMbti || hasIdentity) && (
+        <div class="grid items-stretch gap-6 md:grid-cols-2">
+          {hasMbti && (
+            <SectionCard title="MBTI 人格" icon={Zap} class="h-full" contentClass="space-y-5">
+              <div>
+                <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span class="text-primary text-2xl font-semibold tracking-tight">
+                    {profile.mbti}
+                  </span>
 
-                    {profile.mbtiTitle && (
-                      <span class="text-muted-foreground text-sm">{profile.mbtiTitle}</span>
-                    )}
+                  {profile.mbtiTitle && (
+                    <span class="text-muted-foreground text-sm">{profile.mbtiTitle}</span>
+                  )}
+                </div>
+              </div>
+
+              {(profile.mbtiRole || profile.mbtiStrategy) && (
+                <dl class="divide-border/70 divide-y text-sm">
+                  {profile.mbtiRole && (
+                    <div class="flex items-start justify-between gap-4 py-2.5 first:pt-0">
+                      <dt class="text-muted-foreground shrink-0">角色</dt>
+                      <dd class="text-foreground text-right font-medium">{profile.mbtiRole}</dd>
+                    </div>
+                  )}
+
+                  {profile.mbtiStrategy && (
+                    <div class="flex items-start justify-between gap-4 py-2.5 last:pb-0">
+                      <dt class="text-muted-foreground shrink-0">策略</dt>
+                      <dd class="text-foreground text-right font-medium">{profile.mbtiStrategy}</dd>
+                    </div>
+                  )}
+                </dl>
+              )}
+            </SectionCard>
+          )}
+
+          {hasIdentity && (
+            <SectionCard title="身份认同" icon={Heart} class="h-full" contentClass="space-y-5">
+              {profile.alignment && (
+                <div class="space-y-2">
+                  <p class="text-muted-foreground text-sm">阵营</p>
+                  <p class="text-foreground font-medium">{profile.alignment}</p>
+                </div>
+              )}
+
+              {profile.pursuits && profile.pursuits.length > 0 && (
+                <div class="space-y-3">
+                  <p class="text-muted-foreground text-sm">追求</p>
+
+                  <div class="flex flex-wrap gap-2">
+                    {profile.pursuits.map((pursuit) => (
+                      <Badge variant="secondary" class={compactBadgeClass}>
+                        {pursuit}
+                      </Badge>
+                    ))}
                   </div>
                 </div>
+              )}
+            </SectionCard>
+          )}
+        </div>
+      )}
 
-                {(profile.mbtiRole || profile.mbtiStrategy) && (
-                  <dl class="divide-border/70 divide-y text-sm">
-                    {profile.mbtiRole && (
-                      <div class="flex items-start justify-between gap-4 py-2.5 first:pt-0">
-                        <dt class="text-muted-foreground shrink-0">角色</dt>
-                        <dd class="text-foreground text-right font-medium">{profile.mbtiRole}</dd>
-                      </div>
-                    )}
+      <!-- 兴趣爱好 -->
+      {hasInterests && (
+        <SectionCard title="兴趣爱好" icon={Gamepad2}>
+          <div class="grid gap-5 sm:grid-cols-2">
+            {profile.games && profile.games.length > 0 && (
+              <div class="space-y-3">
+                <p class="text-muted-foreground text-sm font-medium">爱好游戏</p>
 
-                    {profile.mbtiStrategy && (
-                      <div class="flex items-start justify-between gap-4 py-2.5 last:pb-0">
-                        <dt class="text-muted-foreground shrink-0">策略</dt>
-                        <dd class="text-foreground text-right font-medium">
-                          {profile.mbtiStrategy}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-                )}
-              </SectionCard>
+                <div class="flex flex-wrap gap-2">
+                  {profile.games.map((game) => (
+                    <Badge variant="secondary" class={compactBadgeClass}>
+                      {game}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
             )}
 
-            {hasIdentity && (
-              <SectionCard title="身份认同" icon={Heart} class="h-full" contentClass="space-y-5">
-                {profile.alignment && (
-                  <div class="space-y-2">
-                    <p class="text-muted-foreground text-sm">阵营</p>
-                    <p class="text-foreground font-medium">{profile.alignment}</p>
-                  </div>
-                )}
+            {profile.interests && profile.interests.length > 0 && (
+              <div class="space-y-3">
+                <p class="text-muted-foreground text-sm font-medium">关注偏好</p>
 
-                {profile.pursuits && profile.pursuits.length > 0 && (
-                  <div class="space-y-3">
-                    <p class="text-muted-foreground text-sm">追求</p>
+                <div class="flex flex-wrap gap-2">
+                  {profile.interests.map((interest) => (
+                    <Badge variant="secondary" class={compactBadgeClass}>
+                      {interest}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </SectionCard>
+      )}
 
-                    <div class="flex flex-wrap gap-2">
-                      {profile.pursuits.map((pursuit) => (
-                        <Badge variant="secondary" class={compactBadgeClass}>
-                          {pursuit}
+      <!-- 个人项目 -->
+      {profile.projects && profile.projects.length > 0 && (
+        <SectionCard title="个人项目" icon={FolderGit2}>
+          <div class="divide-border/70 divide-y">
+            {profile.projects.map((project) => (
+              <a
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="group flex items-start gap-4 py-4 first:pt-0 last:pb-0"
+              >
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-foreground group-hover:text-primary font-medium transition-colors">
+                    {project.name}
+                  </h3>
+
+                  {project.desc && (
+                    <p class="text-muted-foreground mt-1 text-sm leading-6">{project.desc}</p>
+                  )}
+
+                  {project.tech && project.tech.length > 0 && (
+                    <div class="mt-3 flex flex-wrap gap-1.5">
+                      {project.tech.map((tech) => (
+                        <Badge
+                          variant="outline"
+                          class="pointer-events-none px-2 py-0.5 text-xs font-normal"
+                        >
+                          {tech}
                         </Badge>
                       ))}
                     </div>
-                  </div>
-                )}
-              </SectionCard>
-            )}
-          </div>
-        )
-      }
-
-      <!-- 兴趣爱好 -->
-      {
-        hasInterests && (
-          <SectionCard title="兴趣爱好" icon={Gamepad2}>
-            <div class="grid gap-5 sm:grid-cols-2">
-              {profile.games && profile.games.length > 0 && (
-                <div class="space-y-3">
-                  <p class="text-muted-foreground text-sm font-medium">爱好游戏</p>
-
-                  <div class="flex flex-wrap gap-2">
-                    {profile.games.map((game) => (
-                      <Badge variant="secondary" class={compactBadgeClass}>
-                        {game}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {profile.interests && profile.interests.length > 0 && (
-                <div class="space-y-3">
-                  <p class="text-muted-foreground text-sm font-medium">关注偏好</p>
-
-                  <div class="flex flex-wrap gap-2">
-                    {profile.interests.map((interest) => (
-                      <Badge variant="secondary" class={compactBadgeClass}>
-                        {interest}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </SectionCard>
-        )
-      }
-
-      <!-- 个人项目 -->
-      {
-        profile.projects && profile.projects.length > 0 && (
-          <SectionCard title="个人项目" icon={FolderGit2}>
-            <div class="divide-border/70 divide-y">
-              {profile.projects.map((project) => (
-                <a
-                  href={project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="group flex items-start gap-4 py-4 first:pt-0 last:pb-0"
-                >
-                  <div class="min-w-0 flex-1">
-                    <h3 class="text-foreground group-hover:text-primary font-medium transition-colors">
-                      {project.name}
-                    </h3>
-
-                    {project.desc && (
-                      <p class="text-muted-foreground mt-1 text-sm leading-6">{project.desc}</p>
-                    )}
-
-                    {project.tech && project.tech.length > 0 && (
-                      <div class="mt-3 flex flex-wrap gap-1.5">
-                        {project.tech.map((tech) => (
-                          <Badge
-                            variant="outline"
-                            class="pointer-events-none px-2 py-0.5 text-xs font-normal"
-                          >
-                            {tech}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <ExternalLink class="text-muted-foreground group-hover:text-primary mt-1 h-4 w-4 shrink-0 transition-colors" />
-                </a>
-              ))}
-            </div>
-          </SectionCard>
-        )
-      }
-
-      <!-- 技能 -->
-      {
-        profile.skills && profile.skills.length > 0 && (
-          <SectionCard title="技能" icon={Wrench}>
-            <div class="flex flex-wrap gap-2">
-              {profile.skills.map((skill) => (
-                <Badge variant="secondary" class={compactBadgeClass}>
-                  {skill}
-                </Badge>
-              ))}
-            </div>
-          </SectionCard>
-        )
-      }
-
-      <!-- 教育背景 -->
-      {
-        profile.education && profile.education.length > 0 && (
-          <SectionCard title="教育背景" icon={GraduationCap}>
-            <div class="divide-border/70 divide-y">
-              {profile.education.map((edu) => (
-                <div class="py-4 first:pt-0 last:pb-0">
-                  <h3 class="text-foreground font-medium">{edu.degree}</h3>
-
-                  <p class="text-muted-foreground mt-1 text-sm">
-                    {edu.school} · {edu.period}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </SectionCard>
-        )
-      }
-
-      <!-- 工作经历 -->
-      {
-        profile.experience && profile.experience.length > 0 && (
-          <SectionCard title="工作经历" icon={Briefcase}>
-            <div class="divide-border/70 divide-y">
-              {profile.experience.map((exp) => (
-                <div class="py-5 first:pt-0 last:pb-0">
-                  <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                    <h3 class="text-foreground font-medium">{exp.position}</h3>
-
-                    <span class="text-muted-foreground shrink-0 text-sm">{exp.period}</span>
-                  </div>
-
-                  <p class="text-muted-foreground mt-1 text-sm">{exp.company}</p>
-
-                  {exp.description && (
-                    <p class="text-foreground/90 mt-3 text-sm leading-6">{exp.description}</p>
                   )}
                 </div>
-              ))}
-            </div>
-          </SectionCard>
-        )
-      }
+
+                <ExternalLink class="text-muted-foreground group-hover:text-primary mt-1 h-4 w-4 shrink-0 transition-colors" />
+              </a>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+
+      <!-- 技能 -->
+      {profile.skills && profile.skills.length > 0 && (
+        <SectionCard title="技能" icon={Wrench}>
+          <div class="flex flex-wrap gap-2">
+            {profile.skills.map((skill) => (
+              <Badge variant="secondary" class={compactBadgeClass}>
+                {skill}
+              </Badge>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+
+      <!-- 教育背景 -->
+      {profile.education && profile.education.length > 0 && (
+        <SectionCard title="教育背景" icon={GraduationCap}>
+          <div class="divide-border/70 divide-y">
+            {profile.education.map((edu) => (
+              <div class="py-4 first:pt-0 last:pb-0">
+                <h3 class="text-foreground font-medium">{edu.degree}</h3>
+
+                <p class="text-muted-foreground mt-1 text-sm">
+                  {edu.school} · {edu.period}
+                </p>
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+
+      <!-- 工作经历 -->
+      {profile.experience && profile.experience.length > 0 && (
+        <SectionCard title="工作经历" icon={Briefcase}>
+          <div class="divide-border/70 divide-y">
+            {profile.experience.map((exp) => (
+              <div class="py-5 first:pt-0 last:pb-0">
+                <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                  <h3 class="text-foreground font-medium">{exp.position}</h3>
+
+                  <span class="text-muted-foreground shrink-0 text-sm">{exp.period}</span>
+                </div>
+
+                <p class="text-muted-foreground mt-1 text-sm">{exp.company}</p>
+
+                {exp.description && (
+                  <p class="text-foreground/90 mt-3 text-sm leading-6">{exp.description}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      )}
     </div>
   </div>
 </BannerLayout>

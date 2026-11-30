@@ -37,10 +37,8 @@ const postIds = (await getCollection('posts')).map((post) => post.data.abbrlink)
   <head>
     <meta charset={siteConfig.charset} />
 
-    {
-      /* 兜底底色：任何"样式尚未就绪"的帧都画主题底色而不是 UA 默认白。
-        用 data-astro-transition-persist 让它在 ClientRouter 换页时保留在 head 里。 */
-    }
+    {/* 兜底底色：任何"样式尚未就绪"的帧都画主题底色而不是 UA 默认白。
+        用 data-astro-transition-persist 让它在 ClientRouter 换页时保留在 head 里。 */}
     <style is:inline data-astro-transition-persist="theme-ground">
       html {
         background-color: oklch(0.99 0 0);

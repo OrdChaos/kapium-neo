@@ -20,29 +20,23 @@ const catHref = post.data.category
   : null;
 ---
 
-<Card
-  class="group/card hover:border-primary/50 relative flex h-[280px] w-full max-w-full flex-col transition-all duration-300 hover:shadow-lg"
->
+<Card class="group/card hover:border-primary/50 relative flex h-[280px] w-full max-w-full flex-col transition-all duration-300 hover:shadow-lg">
   <CardHeader>
     <div class="relative z-10 mb-2 flex items-center gap-2">
-      {
-        catHref && (
-          <a href={catHref}>
-            <Badge
-              variant="secondary"
-              class="hover:bg-primary hover:text-primary-foreground cursor-pointer transition-colors"
-            >
-              {post.data.category}
-            </Badge>
-          </a>
-        )
-      }
+      {catHref && (
+        <a href={catHref}>
+          <Badge
+            variant="secondary"
+            class="hover:bg-primary hover:text-primary-foreground cursor-pointer transition-colors"
+          >
+            {post.data.category}
+          </Badge>
+        </a>
+      )}
     </div>
 
     <a href={href} class="after:absolute after:inset-0">
-      <CardTitle
-        class="group-hover/card:text-primary line-clamp-2 h-[3rem] leading-6 transition-colors"
-      >
+      <CardTitle class="group-hover/card:text-primary line-clamp-2 h-[3rem] leading-6 transition-colors">
         {post.data.title}
       </CardTitle>
 
@@ -65,21 +59,17 @@ const catHref = post.data.category
       </div>
     </div>
 
-    <div
-      class="relative z-10 mt-3 flex gap-2 overflow-hidden [mask-image:linear-gradient(to_right,#000_78%,transparent)] whitespace-nowrap"
-    >
-      {
-        post.data.tags?.map((tag: string) => (
-          <a href={`/tags/${encodeURIComponent(tag)}/`}>
-            <Badge
-              variant="outline"
-              class="hover:bg-primary hover:text-primary-foreground shrink-0 cursor-pointer text-xs transition-colors"
-            >
-              {tag}
-            </Badge>
-          </a>
-        ))
-      }
+    <div class="relative z-10 mt-3 flex gap-2 overflow-hidden [mask-image:linear-gradient(to_right,#000_78%,transparent)] whitespace-nowrap">
+      {post.data.tags?.map((tag: string) => (
+        <a href={`/tags/${encodeURIComponent(tag)}/`}>
+          <Badge
+            variant="outline"
+            class="hover:bg-primary hover:text-primary-foreground shrink-0 cursor-pointer text-xs transition-colors"
+          >
+            {tag}
+          </Badge>
+        </a>
+      ))}
     </div>
   </CardContent>
 </Card>

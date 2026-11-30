@@ -4,11 +4,11 @@ import { umamiTrackingConfig } from '@/config/umami';
 const { websiteId, src, hostUrl, trackHostName } = umamiTrackingConfig;
 ---
 
-{
-  import.meta.env.PROD && websiteId && (
-    <>
-      <script is:inline>
-        {`
+{import.meta.env.PROD && websiteId && (
+  <>
+    <script is:inline>
+      {
+        `
           window.normalizeUmamiPayload = function normalizeUmamiPayload(type, payload) {
             if (!payload || !payload.url) return payload;
 
@@ -34,22 +34,22 @@ const { websiteId, src, hostUrl, trackHostName } = umamiTrackingConfig;
 
             return payload;
           };
-        `}
-      </script>
+        `;
+      }
+    </script>
 
-      <script
-        defer
-        is:inline
-        data-astro-rerun
-        src={src}
-        data-website-id={websiteId}
-        data-host-url={hostUrl}
-        data-domains={trackHostName}
-        data-do-not-track="true"
-        data-exclude-hash="true"
-        data-exclude-search="true"
-        data-before-send="normalizeUmamiPayload"
-      />
-    </>
-  )
-}
+    <script
+      defer
+      is:inline
+      data-astro-rerun
+      src={src}
+      data-website-id={websiteId}
+      data-host-url={hostUrl}
+      data-domains={trackHostName}
+      data-do-not-track="true"
+      data-exclude-hash="true"
+      data-exclude-search="true"
+      data-before-send="normalizeUmamiPayload"
+    />
+  </>
+)}

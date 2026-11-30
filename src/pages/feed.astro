@@ -27,9 +27,7 @@ const readers = [
 
         <div class="p-6 sm:p-8">
           <div class="mb-6 flex items-center gap-4">
-            <div
-              class="bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full"
-            >
+            <div class="bg-primary/10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
               <Rss class="text-primary h-6 w-6" />
             </div>
             <div>
@@ -56,8 +54,11 @@ const readers = [
           </div>
 
           <p class="text-muted-foreground mt-3 text-xs">
-            也支持 <a href={atomUrl} class="text-primary underline underline-offset-2">Atom 格式</a
-            >，兼容所有主流阅读器。
+            也支持{' '}
+            <a href={atomUrl} class="text-primary underline underline-offset-2">
+              Atom 格式
+            </a>
+            ，兼容所有主流阅读器。
           </p>
         </div>
       </div>
@@ -73,22 +74,20 @@ const readers = [
       <div>
         <h4 class="mb-4 font-semibold">推荐阅读器</h4>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {
-            readers.map((r) => (
-              <a
-                href={r.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="group border-border bg-card hover:border-primary/50 flex items-center gap-3 rounded-lg border p-4 transition-all duration-300 hover:shadow-md"
-              >
-                <ExternalLink class="text-muted-foreground group-hover:text-primary h-4 w-4 shrink-0" />
-                <div class="min-w-0">
-                  <div class="text-sm font-medium">{r.name}</div>
-                  <div class="text-muted-foreground text-xs">{r.platforms}</div>
-                </div>
-              </a>
-            ))
-          }
+          {readers.map((r) => (
+            <a
+              href={r.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group border-border bg-card hover:border-primary/50 flex items-center gap-3 rounded-lg border p-4 transition-all duration-300 hover:shadow-md"
+            >
+              <ExternalLink class="text-muted-foreground group-hover:text-primary h-4 w-4 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-sm font-medium">{r.name}</div>
+                <div class="text-muted-foreground text-xs">{r.platforms}</div>
+              </div>
+            </a>
+          ))}
         </div>
       </div>
 

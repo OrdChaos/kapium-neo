@@ -22,15 +22,13 @@ const formats =
     : [];
 ---
 
-{
-  formats.length > 0 ? (
-    <picture class="contents">
-      {formats.map((format) => (
-        <source type={`image/${format}`} srcset={imageUrl(info!, format)} />
-      ))}
-      <img src={src} alt={alt} loading="lazy" />
-    </picture>
-  ) : (
+{formats.length > 0 ? (
+  <picture class="contents">
+    {formats.map((format) => (
+      <source type={`image/${format}`} srcset={imageUrl(info!, format)} />
+    ))}
     <img src={src} alt={alt} loading="lazy" />
-  )
-}
+  </picture>
+) : (
+  <img src={src} alt={alt} loading="lazy" />
+)}

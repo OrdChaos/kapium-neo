@@ -9,7 +9,10 @@ export interface Props {
 const { path, class: className = '' } = Astro.props;
 ---
 
-<span data-umami-path={path} class={cn('inline-flex items-center gap-1', className)}> ... </span>
+<span data-umami-path={path} class={cn('inline-flex items-center gap-1', className)}>
+  {' '}
+  ...{' '}
+</span>
 
 <script>
   import { fetchUmamiPageViews } from '@/lib/umami';
