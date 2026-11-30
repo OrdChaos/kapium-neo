@@ -249,9 +249,7 @@ export default function SearchDialog() {
       const parts = text.split(regex);
       return parts.map((part, i) =>
         words.some((w) => w.toLowerCase() === part.toLowerCase()) ? (
-          <mark key={`${part}-${i}`} className="rounded bg-yellow-200 px-0.5 dark:bg-yellow-800">
-            {part}
-          </mark>
+          <mark key={`${part}-${i}`}>{part}</mark>
         ) : (
           part
         ),
@@ -398,12 +396,12 @@ export default function SearchDialog() {
                     className="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
                   >
                     <div className="mb-2 flex items-center gap-2">
-                      <h3 className="group-hover:text-primary font-semibold transition-colors">
+                      <h3 className="search-highlight group-hover:text-primary font-semibold transition-colors">
                         {highlightText(hit.meta?.title || hit.url, searchQuery)}
                       </h3>
                     </div>
                     <p
-                      className="text-muted-foreground line-clamp-2 text-sm [&_mark]:rounded [&_mark]:bg-yellow-200 [&_mark]:px-0.5 [&_mark]:text-inherit dark:[&_mark]:bg-yellow-800"
+                      className="search-highlight text-muted-foreground line-clamp-2 text-sm"
                       dangerouslySetInnerHTML={{ __html: trimHighlight(hit.excerpt, searchQuery) }}
                     />
                   </a>

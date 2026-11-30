@@ -6,6 +6,9 @@
   --radius: 0.625rem;
   color-scheme: light;
 
+  /* 搜索高亮：Nord11 (#BF616A) 的加深版，保证浅色背景上对比度 ≥ 4.5:1 */
+  --highlight: #b04a54;
+
   --background: oklch(0.99 0 0);
   --foreground: oklch(0.15 0 0);
 
@@ -45,6 +48,9 @@
 
 .dark {
   color-scheme: dark;
+
+  /* 深色下用 Nord11 的提亮版，暗底上对比度 ≥ 4.5:1 */
+  --highlight: #c46a73;
   --background: oklch(0.1 0.01 250);
   --foreground: oklch(0.95 0.01 250);
 
@@ -111,6 +117,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-highlight: var(--highlight);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

@@ -1,0 +1,9 @@
+/**
+ * 搜索结果高亮：只给文字换色（Nord 红），不用背景块，
+ * 保持与正文一致的观感并满足可读性对比度要求。
+ */
+.search-highlight mark {
+  background-color: transparent;
+  color: var(--highlight);
+  font-weight: 600;
+}
