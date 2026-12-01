@@ -1,23 +1,46 @@
+/**
+ * 搜索结果列表的滚动条：
+ * - 只在内容溢出（需要滚动）时出现，不需要滚动时不占位显示；
+ * - 外观跟随 Nord 主题的灰色，hover 加深，不使用系统原生带箭头的滚动条。
+ *
+ * 注意：Chrome 121+ 中一旦设置了非 auto 的 `scrollbar-width`，`::-webkit-scrollbar`
+ * 就会被忽略，所以这里不给滚动容器设 `scrollbar-width`；
+ * Firefox 不支持 webkit 伪元素，单独用 @supports 回退到原生细条。
+ */
 .scrollbar-search {
-  scrollbar-width: thin;
-  scrollbar-color: var(--muted-foreground) transparent;
+  /* 预留滚动条槽位，避免出现/消失时卡片宽度跳动（槽位透明，不显示滚动条） */
+  scrollbar-gutter: stable;
 }
 
+/* Chromium / Safari：常驻自定义滚动条，只有能滚动时才会渲染 */
 .scrollbar-search::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
 
 .scrollbar-search::-webkit-scrollbar-track {
   background: transparent;
+  margin-block: 6px;
 }
 
 .scrollbar-search::-webkit-scrollbar-thumb {
-  background-color: color-mix(in oklch, var(--muted-foreground), transparent 40%);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
+  background-color: color-mix(in oklch, var(--muted-foreground), transparent 42%);
 }
 
 .scrollbar-search::-webkit-scrollbar-thumb:hover {
-  background-color: color-mix(in oklch, var(--primary), transparent 30%);
+  background-color: color-mix(in oklch, var(--muted-foreground), transparent 15%);
+}
+
+.scrollbar-search::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in oklch, var(--primary), transparent 25%);
+}
+
+/* Firefox：无 webkit 伪元素，回退到原生细滚动条（同样只在溢出时出现） */
+@supports not selector(::-webkit-scrollbar) {
+  .scrollbar-search {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground), transparent 42%) transparent;
+  }
 }

@@ -381,7 +381,7 @@ export default function SearchDialog() {
           )}
 
           {searchQuery && (
-            <div className="scrollbar-search max-h-[60vh] min-h-0 space-y-2 overflow-y-auto p-1">
+            <div className="scrollbar-search max-h-[60vh] min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
               {indexState === 'unavailable' ? (
                 <div className="text-muted-foreground py-8 text-center">
                   搜索索引不可用，请先执行一次构建（pnpm build）
