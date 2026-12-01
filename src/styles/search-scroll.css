@@ -8,8 +8,8 @@
  * Firefox 不支持 webkit 伪元素，单独用 @supports 回退到原生细条。
  */
 .scrollbar-search {
-  /* 预留滚动条槽位，避免出现/消失时卡片宽度跳动（槽位透明，不显示滚动条） */
-  scrollbar-gutter: stable;
+  /* 两侧都预留滚动条槽位：无滚动条时卡片仍居中，出现/消失时也不会左右跳动 */
+  scrollbar-gutter: stable both-edges;
 }
 
 /* Chromium / Safari：常驻自定义滚动条，只有能滚动时才会渲染 */
