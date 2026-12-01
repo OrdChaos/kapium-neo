@@ -1,97 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search, Clock, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-interface PagefindSearchResult {
-  url: string;
-  excerpt: string;
-  meta: { title?: string; category?: string; [key: string]: string | undefined };
-}
-
-interface PagefindModule {
-  options: (opts: Record<string, unknown>) => Promise<void>;
-  init?: () => Promise<void>;
-  search: (
-    query: string,
-    opts?: Record<string, unknown>,
-  ) => Promise<{ results: Array<{ data: () => Promise<PagefindSearchResult> }> }>;
-}
+import {
+  loadPagefind,
+  rankByTitle,
+  trimHighlight,
+  type PagefindModule,
+  type PagefindSearchResult,
+} from '@/lib/pagefind';
+import SearchScrollbar from '@/components/SearchScrollbar';
 
 type IndexState = 'idle' | 'loading' | 'ready' | 'unavailable';
-
-const ENTITY_MAP: Record<string, string> = {
-  '&lt;': '<',
-  '&gt;': '>',
-  '&amp;': '&',
-  '&quot;': '"',
-  '&#39;': "'",
-  '&#x27;': "'",
-};
-
-const decodeEntities = (text: string) =>
-  text.replace(/&(?:lt|gt|amp|quot|#39|#x27);/g, (entity) => ENTITY_MAP[entity] ?? entity);
-
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
-/** 最长公共子串（忽略大小写）：用来把高亮范围裁剪到「关键词真正覆盖的部分」 */
-function longestOverlap(source: string, query: string): string {
-  const a = source.toLowerCase();
-  const b = query.toLowerCase();
-
-  let best = '';
-  for (let i = 0; i < a.length; i++) {
-    for (let j = 0; j < b.length; j++) {
-      let k = 0;
-      while (i + k < a.length && j + k < b.length && a[i + k] === b[j + k]) k++;
-      if (k > best.length) best = source.slice(i, i + k);
-    }
-  }
-  return best;
-}
-
-/**
- * Pagefind 的高亮是按「索引里的词」标记的，前缀匹配时会把整个词标亮
- * （搜 print 会把 print_tab 全标上），所以这里把每个 <mark> 裁剪到与查询字符串的交集。
- */
-function trimHighlight(html: string, query: string): string {
-  const normalized = query.trim();
-  if (!normalized) return html;
-
-  return html.replace(/<mark>([\s\S]*?)<\/mark>/g, (_match, inner: string) => {
-    const plain = decodeEntities(inner.replace(/<[^>]+>/g, ''));
-    const overlap = longestOverlap(plain, normalized);
-
-    // 被标记的词和查询毫无交集：去掉高亮，保留文字
-    if (!overlap) return escapeHtml(plain);
-
-    const index = plain.toLowerCase().indexOf(overlap.toLowerCase());
-    return (
-      escapeHtml(plain.slice(0, index)) +
-      '<mark>' +
-      escapeHtml(plain.slice(index, index + overlap.length)) +
-      '</mark>' +
-      escapeHtml(plain.slice(index + overlap.length))
-    );
-  });
-}
-
-/** 标题里完整包含查询（或全部查询词）的结果排在前面，其余保持 Pagefind 的相关性顺序 */
-function rankByTitle(hits: PagefindSearchResult[], query: string): PagefindSearchResult[] {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return hits;
-
-  const words = normalized.split(/\s+/).filter(Boolean);
-  const score = (hit: PagefindSearchResult) => {
-    const title = (hit.meta?.title ?? '').toLowerCase();
-    if (title.includes(normalized)) return 2;
-    if (words.length > 1 && words.every((word) => title.includes(word))) return 1;
-    return 0;
-  };
-
-  // Array.prototype.sort 是稳定排序，同分时保留 Pagefind 的原始顺序
-  return [...hits].sort((a, b) => score(b) - score(a));
-}
 
 const STORAGE_KEY = 'searchHistory';
 const MAX_HISTORY = 10;
@@ -109,8 +28,6 @@ export default function SearchDialog() {
   const loadedRef = useRef(false);
   const loadingRef = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{ startY: number; startScrollTop: number } | null>(null);
-  const [thumb, setThumb] = useState({ top: 0, height: 0, visible: false });
 
   useEffect(() => {
     const onOpenSearch = () => setOpen(true);
@@ -166,12 +83,7 @@ export default function SearchDialog() {
 
     (async () => {
       try {
-        // 运行期拼接路径，避免打包器尝试解析构建产物里的 /pagefind
-        const modulePath = `${'/pagefind/pagefind.js'}`;
-        const mod = (await import(/* @vite-ignore */ modulePath)) as PagefindModule;
-
-        await mod.options({ excerptLength: 30 });
-        await mod.init?.();
+        const mod = await loadPagefind();
 
         if (cancelled) return;
 
@@ -223,69 +135,6 @@ export default function SearchDialog() {
       clearTimeout(timer);
     };
   }, [searchQuery, pagefind]);
-
-  // 浮层滚动条：不占布局空间，卡片始终按容器宽度居中
-  const syncThumb = useCallback(() => {
-    const el = resultsRef.current;
-    if (!el) return;
-
-    const { scrollTop, scrollHeight, clientHeight } = el;
-    if (scrollHeight <= clientHeight + 1) {
-      setThumb((prev) => (prev.visible ? { top: 0, height: 0, visible: false } : prev));
-      return;
-    }
-
-    const height = Math.max(24, (clientHeight / scrollHeight) * clientHeight);
-    const maxTop = clientHeight - height;
-    const top = maxTop > 0 ? (scrollTop / (scrollHeight - clientHeight)) * maxTop : 0;
-    setThumb({ top, height, visible: true });
-  }, []);
-
-  useEffect(() => {
-    if (!searchQuery) return;
-    const el = resultsRef.current;
-    if (!el) return;
-
-    const raf = requestAnimationFrame(syncThumb);
-    const observer = new ResizeObserver(syncThumb);
-    observer.observe(el);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-    };
-  }, [searchQuery, hits, indexState, syncThumb]);
-
-  const onThumbPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = resultsRef.current;
-    if (!el) return;
-
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { startY: e.clientY, startScrollTop: el.scrollTop };
-  };
-
-  const onThumbPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = resultsRef.current;
-    const drag = dragRef.current;
-    if (!el || !drag) return;
-
-    const track = el.clientHeight - thumb.height;
-    const distance = el.scrollHeight - el.clientHeight;
-    if (track <= 0 || distance <= 0) return;
-
-    el.scrollTop = Math.max(
-      0,
-      Math.min(distance, drag.startScrollTop + ((e.clientY - drag.startY) / track) * distance),
-    );
-  };
-
-  const onThumbPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragRef.current = null;
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    }
-  };
 
   const addToHistory = (query: string) => {
     if (!query.trim()) return;
@@ -450,7 +299,6 @@ export default function SearchDialog() {
             <div className="relative flex max-h-[60vh] min-h-0 flex-1">
               <div
                 ref={resultsRef}
-                onScroll={syncThumb}
                 className="scrollbar-search min-h-0 w-full space-y-2 overflow-y-auto p-1"
               >
                 {indexState === 'unavailable' ? (
@@ -485,17 +333,7 @@ export default function SearchDialog() {
                 )}
               </div>
 
-              {thumb.visible && (
-                <div
-                  aria-hidden="true"
-                  className="bg-muted-foreground/40 hover:bg-muted-foreground/60 active:bg-primary/70 absolute top-0 -right-3 w-2 cursor-grab touch-none rounded-full transition-colors active:cursor-grabbing"
-                  style={{ height: `${thumb.height}px`, transform: `translateY(${thumb.top}px)` }}
-                  onPointerDown={onThumbPointerDown}
-                  onPointerMove={onThumbPointerMove}
-                  onPointerUp={onThumbPointerUp}
-                  onPointerCancel={onThumbPointerUp}
-                />
-              )}
+              <SearchScrollbar targetRef={resultsRef} revision={visibleHits} />
             </div>
           )}
 
