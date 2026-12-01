@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Search, Clock, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -108,6 +108,9 @@ export default function SearchDialog() {
   const [searching, setSearching] = useState(false);
   const loadedRef = useRef(false);
   const loadingRef = useRef(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ startY: number; startScrollTop: number } | null>(null);
+  const [thumb, setThumb] = useState({ top: 0, height: 0, visible: false });
 
   useEffect(() => {
     const onOpenSearch = () => setOpen(true);
@@ -220,6 +223,69 @@ export default function SearchDialog() {
       clearTimeout(timer);
     };
   }, [searchQuery, pagefind]);
+
+  // 浮层滚动条：不占布局空间，卡片始终按容器宽度居中
+  const syncThumb = useCallback(() => {
+    const el = resultsRef.current;
+    if (!el) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = el;
+    if (scrollHeight <= clientHeight + 1) {
+      setThumb((prev) => (prev.visible ? { top: 0, height: 0, visible: false } : prev));
+      return;
+    }
+
+    const height = Math.max(24, (clientHeight / scrollHeight) * clientHeight);
+    const maxTop = clientHeight - height;
+    const top = maxTop > 0 ? (scrollTop / (scrollHeight - clientHeight)) * maxTop : 0;
+    setThumb({ top, height, visible: true });
+  }, []);
+
+  useEffect(() => {
+    if (!searchQuery) return;
+    const el = resultsRef.current;
+    if (!el) return;
+
+    const raf = requestAnimationFrame(syncThumb);
+    const observer = new ResizeObserver(syncThumb);
+    observer.observe(el);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+    };
+  }, [searchQuery, hits, indexState, syncThumb]);
+
+  const onThumbPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = resultsRef.current;
+    if (!el) return;
+
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { startY: e.clientY, startScrollTop: el.scrollTop };
+  };
+
+  const onThumbPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = resultsRef.current;
+    const drag = dragRef.current;
+    if (!el || !drag) return;
+
+    const track = el.clientHeight - thumb.height;
+    const distance = el.scrollHeight - el.clientHeight;
+    if (track <= 0 || distance <= 0) return;
+
+    el.scrollTop = Math.max(
+      0,
+      Math.min(distance, drag.startScrollTop + ((e.clientY - drag.startY) / track) * distance),
+    );
+  };
+
+  const onThumbPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    dragRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  };
 
   const addToHistory = (query: string) => {
     if (!query.trim()) return;
@@ -381,34 +447,54 @@ export default function SearchDialog() {
           )}
 
           {searchQuery && (
-            <div className="scrollbar-search max-h-[60vh] min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
-              {indexState === 'unavailable' ? (
-                <div className="text-muted-foreground py-8 text-center">
-                  搜索索引不可用，请先执行一次构建（pnpm build）
-                </div>
-              ) : pending ? (
-                <div className="text-muted-foreground py-8 text-center">搜索中…</div>
-              ) : visibleHits.length > 0 ? (
-                visibleHits.map((hit) => (
-                  <a
-                    key={hit.url}
-                    href={hit.url}
-                    onClick={handleResultClick}
-                    className="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
-                  >
-                    <div className="mb-2 flex items-center gap-2">
-                      <h3 className="search-highlight group-hover:text-primary font-semibold break-words transition-colors">
-                        {highlightText(hit.meta?.title || hit.url, searchQuery)}
-                      </h3>
-                    </div>
-                    <p
-                      className="search-highlight text-muted-foreground line-clamp-2 text-sm break-words"
-                      dangerouslySetInnerHTML={{ __html: trimHighlight(hit.excerpt, searchQuery) }}
-                    />
-                  </a>
-                ))
-              ) : (
-                <div className="text-muted-foreground py-8 text-center">未找到相关文章</div>
+            <div className="relative flex max-h-[60vh] min-h-0 flex-1">
+              <div
+                ref={resultsRef}
+                onScroll={syncThumb}
+                className="scrollbar-search min-h-0 w-full space-y-2 overflow-y-auto p-1"
+              >
+                {indexState === 'unavailable' ? (
+                  <div className="text-muted-foreground py-8 text-center">
+                    搜索索引不可用，请先执行一次构建（pnpm build）
+                  </div>
+                ) : pending ? (
+                  <div className="text-muted-foreground py-8 text-center">搜索中…</div>
+                ) : visibleHits.length > 0 ? (
+                  visibleHits.map((hit) => (
+                    <a
+                      key={hit.url}
+                      href={hit.url}
+                      onClick={handleResultClick}
+                      className="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
+                    >
+                      <div className="mb-2 flex items-center gap-2">
+                        <h3 className="search-highlight group-hover:text-primary font-semibold break-words transition-colors">
+                          {highlightText(hit.meta?.title || hit.url, searchQuery)}
+                        </h3>
+                      </div>
+                      <p
+                        className="search-highlight text-muted-foreground line-clamp-2 text-sm break-words"
+                        dangerouslySetInnerHTML={{
+                          __html: trimHighlight(hit.excerpt, searchQuery),
+                        }}
+                      />
+                    </a>
+                  ))
+                ) : (
+                  <div className="text-muted-foreground py-8 text-center">未找到相关文章</div>
+                )}
+              </div>
+
+              {thumb.visible && (
+                <div
+                  aria-hidden="true"
+                  className="bg-muted-foreground/40 hover:bg-muted-foreground/60 active:bg-primary/70 absolute top-0 -right-3 w-2 cursor-grab touch-none rounded-full transition-colors active:cursor-grabbing"
+                  style={{ height: `${thumb.height}px`, transform: `translateY(${thumb.top}px)` }}
+                  onPointerDown={onThumbPointerDown}
+                  onPointerMove={onThumbPointerMove}
+                  onPointerUp={onThumbPointerUp}
+                  onPointerCancel={onThumbPointerUp}
+                />
               )}
             </div>
           )}
