@@ -288,7 +288,7 @@ export default function SearchDialog() {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-16 pb-20 sm:pt-24"
+      className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain px-4 pt-16 pb-4 sm:pt-24 [@media(max-height:520px)]:pt-4"
       role="dialog"
       aria-modal="true"
       aria-label="搜索文章"
@@ -303,11 +303,12 @@ export default function SearchDialog() {
 
       <div
         className={cn(
-          'border-border bg-card relative z-[60] w-full max-w-3xl rounded-xl border shadow-2xl transition-all duration-200',
+          'border-border bg-card relative z-[60] flex w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-xl border shadow-2xl transition-all duration-200',
+          'max-h-[calc(100dvh-5rem)] sm:max-h-[calc(100dvh-7rem)]',
           visible ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
         )}
       >
-        <div className="border-border flex items-center justify-between border-b p-4 sm:p-6">
+        <div className="border-border flex shrink-0 items-center justify-between border-b p-4 sm:p-6">
           <h2 className="text-lg font-semibold tracking-tight">搜索文章</h2>
           <button
             onClick={closeDialog}
@@ -318,7 +319,7 @@ export default function SearchDialog() {
           </button>
         </div>
 
-        <div className="space-y-4 p-4 sm:p-6">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 sm:p-6">
           <div className="relative" role="search">
             <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
             <input
@@ -380,7 +381,7 @@ export default function SearchDialog() {
           )}
 
           {searchQuery && (
-            <div className="scrollbar-search max-h-[60vh] space-y-2 overflow-y-auto p-1">
+            <div className="scrollbar-search max-h-[60vh] min-h-0 space-y-2 overflow-y-auto p-1">
               {indexState === 'unavailable' ? (
                 <div className="text-muted-foreground py-8 text-center">
                   搜索索引不可用，请先执行一次构建（pnpm build）
@@ -396,12 +397,12 @@ export default function SearchDialog() {
                     className="group border-border hover:border-primary/50 hover:bg-muted/50 block rounded-lg border p-4 transition-colors"
                   >
                     <div className="mb-2 flex items-center gap-2">
-                      <h3 className="search-highlight group-hover:text-primary font-semibold transition-colors">
+                      <h3 className="search-highlight group-hover:text-primary font-semibold break-words transition-colors">
                         {highlightText(hit.meta?.title || hit.url, searchQuery)}
                       </h3>
                     </div>
                     <p
-                      className="search-highlight text-muted-foreground line-clamp-2 text-sm"
+                      className="search-highlight text-muted-foreground line-clamp-2 text-sm break-words"
                       dangerouslySetInnerHTML={{ __html: trimHighlight(hit.excerpt, searchQuery) }}
                     />
                   </a>
