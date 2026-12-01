@@ -49,7 +49,8 @@ const postIds = (await getCollection('posts')).map((post) => post.data.abbrlink)
         color-scheme: dark;
       }
     </style>
-    <link rel="icon" type="image/svg+xml" href={siteConfig.icon} />
+    <link rel="icon" href="/img/icons/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href={`${siteConfig.icon}?v=2`} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <!-- Basic SEO -->
@@ -90,7 +91,7 @@ const postIds = (await getCollection('posts')).map((post) => post.data.abbrlink)
     <meta name="apple-mobile-web-app-title" content={siteConfig.seo.defaultTitle} />
 
     <!-- Apple Icon -->
-    <link rel="apple-touch-icon" href="/img/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/img/icons/maskable_icon.png" />
 
     <!-- Manifest -->
     <link rel="manifest" href="/manifest.json" />
