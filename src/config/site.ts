@@ -34,8 +34,8 @@ export const siteConfig = {
       text: '鄂ICP备2026069779号-1',
     },
     mps: {
-      enabled: false,
-      text: '鄂公网安备xxxxxxxxxxxxxx号',
+      enabled: true,
+      text: '鄂公网安备42018502009743号',
     },
   },
 } as const;
