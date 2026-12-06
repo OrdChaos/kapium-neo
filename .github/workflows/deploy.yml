@@ -60,24 +60,29 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Join Headscale tailnet
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.HEADSCALE_AUTHKEY }}
+          args: --login-server=https://edge.ordchaos.eu.org:9443
+          hostname: gha-${{ github.run_id }}
+          ping: 100.64.0.5
+
       - name: Setup SSH
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
 
       - name: Add VPS SSH known hosts
-        env:
-          VPS_HOST: ${{ secrets.DEPLOY_VPS_HOST }}
-          VPS_PORT: ${{ secrets.DEPLOY_VPS_PORT }}
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          timeout 30 ssh-keyscan -p 22 -H 100.64.0.5 >> ~/.ssh/known_hosts
 
       - name: Deploy dist to VPS
         timeout-minutes: 10
         env:
-          VPS_HOST: ${{ secrets.DEPLOY_VPS_HOST }}
-          VPS_PORT: ${{ secrets.DEPLOY_VPS_PORT }}
+          VPS_HOST: 100.64.0.5
+          VPS_PORT: 22
           RELEASE: ${{ github.sha }}
         run: |
           set -euo pipefail
