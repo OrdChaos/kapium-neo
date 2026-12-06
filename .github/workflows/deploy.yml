@@ -95,7 +95,6 @@ jobs:
             echo "::group::rsync attempt ${attempt}/3"
             if rsync -rlptz --delete --partial \
               --timeout=60 \
-              --contimeout=30 \
               -e "ssh ${SSH_OPTS[*]}" \
               dist/ "deploy@$VPS_HOST:/srv/www/ordchaos.com/releases/$RELEASE/"; then
               ok=1
