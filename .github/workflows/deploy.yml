@@ -13,6 +13,7 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: write
 
@@ -73,12 +74,55 @@ jobs:
           ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
 
       - name: Deploy dist to VPS
+        timeout-minutes: 10
         env:
           VPS_HOST: ${{ secrets.DEPLOY_VPS_HOST }}
           VPS_PORT: ${{ secrets.DEPLOY_VPS_PORT }}
           RELEASE: ${{ github.sha }}
         run: |
-          rsync -rlptz --delete -e "ssh -p $VPS_PORT -o StrictHostKeyChecking=yes" \
-            dist/ "deploy@$VPS_HOST:/srv/www/ordchaos.com/releases/$RELEASE/"
-          ssh -p "$VPS_PORT" -o StrictHostKeyChecking=yes \
-            "deploy@$VPS_HOST" "/srv/infra/bin/switch-release.sh $RELEASE"
+          set -euo pipefail
+
+          SSH_OPTS=(
+            -p "$VPS_PORT"
+            -o StrictHostKeyChecking=yes
+            -o ConnectTimeout=15
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=4
+          )
+
+          ok=0
+          for attempt in 1 2 3; do
+            echo "::group::rsync attempt ${attempt}/3"
+            if rsync -rlptz --delete --partial \
+              --timeout=60 \
+              --contimeout=30 \
+              -e "ssh ${SSH_OPTS[*]}" \
+              dist/ "deploy@$VPS_HOST:/srv/www/ordchaos.com/releases/$RELEASE/"; then
+              ok=1
+              echo "rsync succeeded"
+              echo "::endgroup::"
+              break
+            fi
+            echo "::endgroup::"
+            echo "rsync attempt ${attempt} failed" >&2
+            if [ "$attempt" -eq 3 ]; then
+              echo "rsync failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
+
+          if [ "$ok" -ne 1 ]; then
+            echo "rsync did not complete" >&2
+            exit 1
+          fi
+
+          ssh "${SSH_OPTS[@]}" "deploy@$VPS_HOST" \
+            "timeout 30 /srv/infra/bin/switch-release.sh $RELEASE"
+
+          curl --fail --silent --show-error \
+            --max-time 15 \
+            --retry 3 \
+            --retry-delay 2 \
+            https://www.ordchaos.com/ >/dev/null
+          echo "deploy and health check passed"
