@@ -78,17 +78,6 @@ const showMps = mps.enabled && Boolean(mps.text);
         </nav>
 
         <div class="flex flex-wrap items-center justify-center gap-x-1 gap-y-1 text-sm leading-5 md:justify-end">
-          {showIcp && (
-            <a
-              href={ICP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="hover:text-primary inline-flex items-center transition-colors duration-300"
-            >
-              {icp.text}
-            </a>
-          )}
-          {showIcp && showMps && '·'}
           {showMps && (
             <a
               href={MPS_URL}
@@ -104,6 +93,17 @@ const showMps = mps.enabled && Boolean(mps.text);
                 class="size-3.5 object-contain opacity-75 saturate-75 transition-all duration-300 group-hover:opacity-100 group-hover:saturate-100"
               />
               <span>{mps.text}</span>
+            </a>
+          )}
+          {showIcp && showMps && '·'}
+          {showIcp && (
+            <a
+              href={ICP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:text-primary inline-flex items-center transition-colors duration-300"
+            >
+              {icp.text}
             </a>
           )}
         </div>
