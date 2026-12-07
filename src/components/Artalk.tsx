@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import Modal from '@/components/ui/modal';
 import {
   MessageCircle,
+  Flag,
   LoaderCircle,
   FaceSlightlySmiling,
   MapPin,
@@ -907,6 +909,25 @@ function CommentItemComponent({
 }) {
   const ua = parseUa(comment.ua);
   const OSIcon = ua.os ? OS_ICONS[ua.os] : null;
+
+  const openReport = () => {
+    const text =
+      new DOMParser().parseFromString(comment.content, 'text/html').body.textContent?.trim() ?? '';
+    const commentRef = (
+      '评论 ID：' +
+      comment.id +
+      '\n作者：' +
+      comment.nickname +
+      '\n原文：' +
+      text.slice(0, 600)
+    ).slice(0, 1000);
+    const targetUrl = location.origin + location.pathname + '#atk-comment-' + comment.id;
+    window.dispatchEvent(
+      new CustomEvent('open-comment-report', {
+        detail: { targetUrl, commentRef },
+      }),
+    );
+  };
   return (
     <div id={`atk-comment-${comment.id}`}>
       <div className={cn('flex gap-3', isReply ? 'py-3' : 'py-4')}>
@@ -1011,13 +1032,25 @@ function CommentItemComponent({
                 </span>
               )}
             </div>
-            <button
-              onClick={() => onReply(comment.id === replyingTo ? null : comment.id)}
-              className="text-muted-foreground hover:text-primary flex shrink-0 items-center gap-1 text-sm transition-colors"
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span>回复</span>
-            </button>
+            <div className="flex shrink-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={openReport}
+                className="text-muted-foreground hover:text-primary flex items-center gap-1 text-sm transition-colors"
+                aria-label="举报该评论"
+              >
+                <Flag className="h-4 w-4" />
+                <span>举报</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onReply(comment.id === replyingTo ? null : comment.id)}
+                className="text-muted-foreground hover:text-primary flex items-center gap-1 text-sm transition-colors"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>回复</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1148,6 +1181,7 @@ export default function CommentSystem({ path }: { path: string }) {
   const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminLoginErr, setAdminLoginErr] = useState('');
+  const adminEmailRef = useRef<HTMLInputElement>(null);
   const [adminForm, setAdminForm] = useState({ email: '', password: '' });
   const [adminCaptcha, setAdminCaptcha] = useState<
     { type: 'image'; imgData: string } | { type: 'iframe'; url: string } | { type: 'cap' } | null
@@ -1592,131 +1626,129 @@ export default function CommentSystem({ path }: { path: string }) {
       )}
 
       {}
-      {showAdminLogin && (
-        <div
-          className="fixed inset-0 z-[100] flex animate-[fade-in_150ms_ease-out] items-center justify-center bg-black/50 backdrop-blur-sm"
-          onClick={closeAdminLogin}
-        >
-          <div
-            className="bg-background w-[360px] animate-[pop-in_180ms_ease-out] rounded-xl p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="mb-4 text-lg font-semibold">管理员登录</h3>
-            <div className="space-y-3">
-              <input
-                className="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
-                type="email"
-                placeholder="邮箱"
-                value={adminForm.email}
-                onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
-                onKeyDown={(e) => e.key === 'Enter' && handleAdminLogin()}
-              />
-              <input
-                className="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
-                type="password"
-                placeholder="密码"
-                value={adminForm.password}
-                onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
-                onKeyDown={(e) => e.key === 'Enter' && handleAdminLogin()}
-              />
-              {adminLoginErr && <p className="text-destructive text-sm">{adminLoginErr}</p>}
-              {adminCaptcha && (
-                <div className="mt-3 flex flex-col gap-2">
-                  {adminCaptcha.type === 'cap' ? (
-                    <CapCaptcha
-                      endpoint={artalkConfig.capCaptcha.endpoint}
-                      keyId={artalkConfig.capCaptcha.keyId}
-                      className="ml-auto"
-                      onToken={async (token) => {
-                        await verifyCaptcha(client, { value: token });
-                        setAdminCaptcha(null);
-                        await handleAdminLogin();
+      <Modal
+        open={showAdminLogin}
+        onClose={closeAdminLogin}
+        title="管理员登录"
+        size="sm"
+        className="max-w-[380px]"
+        initialFocusRef={adminEmailRef}
+        bodyClassName="gap-3"
+      >
+        <div className="space-y-3">
+          <input
+            className="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            type="email"
+            placeholder="邮箱"
+            ref={adminEmailRef}
+            value={adminForm.email}
+            onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && handleAdminLogin()}
+          />
+          <input
+            className="border-input bg-background focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm focus-visible:ring-2 focus-visible:outline-none"
+            type="password"
+            placeholder="密码"
+            value={adminForm.password}
+            onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
+            onKeyDown={(e) => e.key === 'Enter' && handleAdminLogin()}
+          />
+          {adminLoginErr && <p className="text-destructive text-sm">{adminLoginErr}</p>}
+          {adminCaptcha && (
+            <div className="mt-3 flex flex-col gap-2">
+              {adminCaptcha.type === 'cap' ? (
+                <CapCaptcha
+                  endpoint={artalkConfig.capCaptcha.endpoint}
+                  keyId={artalkConfig.capCaptcha.keyId}
+                  className="ml-auto"
+                  onToken={async (token) => {
+                    await verifyCaptcha(client, { value: token });
+                    setAdminCaptcha(null);
+                    await handleAdminLogin();
+                  }}
+                />
+              ) : adminCaptcha.type === 'iframe' ? (
+                <div className="flex w-full justify-end">
+                  <iframe
+                    src={adminCaptcha.url}
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    className="h-[78px] w-full max-w-[300px] border-0 sm:w-[300px]"
+                    title="Captcha"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={adminCaptcha.imgData}
+                      alt="验证码"
+                      className="h-9 w-[120px] cursor-pointer rounded border object-contain"
+                      onClick={async () => {
+                        try {
+                          const res = await getCaptcha(client);
+                          if (res.img_data)
+                            setAdminCaptcha({ type: 'image', imgData: res.img_data });
+                        } catch {}
                       }}
+                      title="点击刷新验证码"
                     />
-                  ) : adminCaptcha.type === 'iframe' ? (
-                    <div className="flex w-full justify-end">
-                      <iframe
-                        src={adminCaptcha.url}
-                        referrerPolicy="strict-origin-when-cross-origin"
-                        className="h-[78px] w-full max-w-[300px] border-0 sm:w-[300px]"
-                        title="Captcha"
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <img
-                          src={adminCaptcha.imgData}
-                          alt="验证码"
-                          className="h-9 w-[120px] cursor-pointer rounded border object-contain"
-                          onClick={async () => {
-                            try {
-                              const res = await getCaptcha(client);
-                              if (res.img_data)
-                                setAdminCaptcha({ type: 'image', imgData: res.img_data });
-                            } catch {}
-                          }}
-                          title="点击刷新验证码"
-                        />
-                        <input
-                          className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring h-9 w-28 rounded-md border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                          placeholder="验证码"
-                          value={adminCaptchaCode}
-                          onChange={(e) => {
-                            setAdminCaptchaCode(e.target.value);
-                            setAdminCaptchaError('');
-                          }}
-                          disabled={adminCaptchaLoading}
-                          autoFocus
-                        />
-                        <Button
-                          type="button"
-                          size="sm"
-                          disabled={adminCaptchaLoading || !adminCaptchaCode.trim()}
-                          onClick={async () => {
-                            setAdminCaptchaLoading(true);
-                            setAdminCaptchaError('');
-                            try {
-                              await verifyCaptcha(client, { value: adminCaptchaCode.trim() });
-                              setAdminCaptcha(null);
-                              setAdminCaptchaCode('');
-                              await handleAdminLogin();
-                            } catch {
-                              setAdminCaptchaError('验证码错误');
-                              setAdminCaptchaCode('');
-                              try {
-                                const res = await getCaptcha(client);
-                                if (res.img_data)
-                                  setAdminCaptcha({ type: 'image', imgData: res.img_data });
-                              } catch {}
-                            } finally {
-                              setAdminCaptchaLoading(false);
-                            }
-                          }}
-                        >
-                          {adminCaptchaLoading && (
-                            <LoaderCircle className="mr-1 h-3 w-3 animate-spin" />
-                          )}
-                          验证
-                        </Button>
-                      </div>
-                      {adminCaptchaError && (
-                        <p className="text-destructive mt-1 text-xs">{adminCaptchaError}</p>
+                    <input
+                      className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring h-9 w-28 rounded-md border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                      placeholder="验证码"
+                      value={adminCaptchaCode}
+                      onChange={(e) => {
+                        setAdminCaptchaCode(e.target.value);
+                        setAdminCaptchaError('');
+                      }}
+                      disabled={adminCaptchaLoading}
+                      autoFocus
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={adminCaptchaLoading || !adminCaptchaCode.trim()}
+                      onClick={async () => {
+                        setAdminCaptchaLoading(true);
+                        setAdminCaptchaError('');
+                        try {
+                          await verifyCaptcha(client, { value: adminCaptchaCode.trim() });
+                          setAdminCaptcha(null);
+                          setAdminCaptchaCode('');
+                          await handleAdminLogin();
+                        } catch {
+                          setAdminCaptchaError('验证码错误');
+                          setAdminCaptchaCode('');
+                          try {
+                            const res = await getCaptcha(client);
+                            if (res.img_data)
+                              setAdminCaptcha({ type: 'image', imgData: res.img_data });
+                          } catch {}
+                        } finally {
+                          setAdminCaptchaLoading(false);
+                        }
+                      }}
+                    >
+                      {adminCaptchaLoading && (
+                        <LoaderCircle className="mr-1 h-3 w-3 animate-spin" />
                       )}
-                    </div>
+                      验证
+                    </Button>
+                  </div>
+                  {adminCaptchaError && (
+                    <p className="text-destructive mt-1 text-xs">{adminCaptchaError}</p>
                   )}
                 </div>
               )}
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={closeAdminLogin}>
-                  取消
-                </Button>
-                <Button onClick={handleAdminLogin}>登录</Button>
-              </div>
             </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={closeAdminLogin}>
+              取消
+            </Button>
+            <Button onClick={handleAdminLogin}>登录</Button>
           </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

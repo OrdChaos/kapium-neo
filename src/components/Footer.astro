@@ -62,6 +62,14 @@ const showMps = mps.enabled && Boolean(mps.text);
           <a href="/privacy-policy/" class="hover:text-primary transition-colors duration-300">
             隐私政策
           </a>
+          {'·'}
+          <button
+            type="button"
+            data-open-report
+            class="hover:text-primary transition-colors duration-300"
+          >
+            评论举报
+          </button>
           {statusUrl && (
             <>
               {'·'}
@@ -118,6 +126,14 @@ const showMps = mps.enabled && Boolean(mps.text);
     if (yearEl) {
       yearEl.textContent = String(new Date().getFullYear());
     }
+
+    document.querySelectorAll('[data-open-report]').forEach((el) => {
+      if (!(el instanceof HTMLElement) || el.dataset.reportBound === 'true') return;
+      el.dataset.reportBound = 'true';
+      el.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('open-comment-report', { detail: {} }));
+      });
+    });
   }
 
   document.addEventListener('astro:page-load', initFooter);
