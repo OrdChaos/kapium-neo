@@ -3,13 +3,10 @@
  *
  * - 宽度随容器自适应（最大 260px），窄屏时收缩；
  * - 配色直接复用站点主题令牌，深浅主题自动跟随；
- * - 只作用于真实的 cap-widget 元素，不影响其它组件。
+ * - 同时覆盖真实 cap-widget 与“已通过”静态卡片（.cap-solved），不影响其它组件。
  */
-cap-widget {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-
+cap-widget,
+.cap-solved {
   --cap-widget-width: 100%;
   --cap-widget-height: 58px;
   --cap-background: var(--card);
@@ -22,4 +19,78 @@ cap-widget {
   --cap-spinner-color: var(--primary);
   --cap-spinner-background-color: var(--muted);
   --cap-focus-ring: var(--ring);
+}
+
+cap-widget {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* 不需要验证时展示的“你是真人”状态卡片（静态，复用 Cap 的视觉） */
+.cap-solved {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: var(--cap-widget-height, 58px);
+  overflow: hidden;
+  color: var(--cap-color, #212121);
+  font-family: var(--cap-font, system, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  background-color: var(--cap-background, #fdfdfd);
+  border: 1px solid var(--cap-border-color, #dddddd8f);
+  border-radius: var(--cap-border-radius, 14px);
+}
+
+.cap-solved-trigger {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--cap-gap, 15px);
+  padding: var(--cap-widget-padding, 14px);
+}
+
+.cap-solved-checkbox {
+  width: var(--cap-checkbox-size, 25px);
+  height: var(--cap-checkbox-size, 25px);
+  flex-shrink: 0;
+  margin-block: var(--cap-checkbox-margin, 2px);
+  border-radius: var(--cap-checkbox-border-radius, 6px);
+  background-image: var(
+    --cap-checkmark,
+    url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%2300a67d%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%222%22%20d%3D%22m5%2012%205%205L20%207%22%2F%3E%3C%2Fsvg%3E')
+  );
+  background-size: cover;
+  border: 1px solid transparent;
+}
+
+.cap-solved-label {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.cap-solved-credits {
+  position: absolute;
+  inset-block-end: 6.5px;
+  inset-inline-end: 6px;
+  z-index: 2;
+  padding: 3px 4px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--cap-color, #212121);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.08em;
+  opacity: 0.8;
+}
+
+.cap-solved-credits:focus-visible {
+  outline: 2px solid var(--cap-focus-ring, #06c);
+  outline-offset: 2px;
+  opacity: 1;
 }

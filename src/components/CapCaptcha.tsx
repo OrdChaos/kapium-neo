@@ -104,3 +104,24 @@ export default function CapCaptcha({ endpoint, keyId, onToken, className }: CapC
     </div>
   );
 }
+
+/** 不需要验证码时的“你是真人”状态卡片：静态展示，不发请求 */
+export function CapPassed({ className }: { className?: string }) {
+  return (
+    <div className={cn('cap-solved', className)} role="group" aria-label="已通过人机验证">
+      <div className="cap-solved-trigger">
+        <div className="cap-solved-checkbox" aria-hidden="true" />
+        <p className="cap-solved-label">你是真人</p>
+      </div>
+      <a
+        className="cap-solved-credits"
+        href="https://trycap.dev"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Secured by Cap"
+      >
+        Cap
+      </a>
+    </div>
+  );
+}
