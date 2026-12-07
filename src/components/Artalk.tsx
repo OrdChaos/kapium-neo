@@ -15,7 +15,7 @@ import rehypeRaw from 'rehype-raw';
 import CapCaptcha from '@/components/CapCaptcha';
 import { showToast } from '@/lib/toast';
 import insane from 'insane';
-import { ArtalkClient, isCaptchaRequired } from '@/lib/artalk/client';
+import { ArtalkClient, artalk, isCaptchaRequired } from '@/lib/artalk/client';
 import { isCapConfigured } from '@/lib/artalk/cap';
 import type { CommentItem } from '@/lib/artalk/adapter';
 import { fetchComments, postComment } from '@/lib/artalk/adapter';
@@ -224,11 +224,6 @@ type CaptchaState =
       onVerified: () => void;
       onCancel: () => void;
     }
-  | {
-      type: 'cap';
-      target: 'top' | number;
-      onVerify: (token: string) => Promise<void>;
-    }
   | null;
 
 function safeUrl(url: string | null | undefined): string | undefined {
@@ -372,6 +367,12 @@ function CommentForm({
     website: '',
     content: '',
   });
+  // Cap 验证码：提前渲染，验证通过后才允许提交
+  const cap = artalkConfig.capCaptcha;
+  const capEnabled = isCapConfigured(cap);
+  const [capVerified, setCapVerified] = useState(false);
+  const [capResetKey, setCapResetKey] = useState(0);
+
   // 图片验证码状态
   const [captchaCode, setCaptchaCode] = useState('');
   const [captchaError, setCaptchaError] = useState('');
@@ -508,6 +509,10 @@ function CommentForm({
       showToast('请填写昵称、邮箱和评论内容', 2000, 'error');
       return;
     }
+    if (capEnabled && !capVerified) {
+      showToast('请先完成人机验证', 2000, 'error');
+      return;
+    }
     const normalizedWebsite = formData.website.trim()
       ? formData.website.includes('://')
         ? formData.website.trim()
@@ -517,6 +522,11 @@ function CommentForm({
     if (ok) {
       setFormData((prev) => ({ ...prev, content: '' }));
       setShowPreview(false);
+    }
+    if (capEnabled) {
+      // 一次提交会消耗一次验证通过状态，下一次评论需要重新验证
+      setCapVerified(false);
+      setCapResetKey((k) => k + 1);
     }
   };
 
@@ -593,15 +603,26 @@ function CommentForm({
           </div>
         </div>
 
-        {captchaState && (
+        {capEnabled && !locked && (
           <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
-            {captchaState.type === 'cap' ? (
-              <CapCaptcha
-                endpoint={artalkConfig.capCaptcha.endpoint}
-                keyId={artalkConfig.capCaptcha.keyId}
-                onToken={captchaState.onVerify}
-              />
-            ) : captchaState.type === 'iframe' ? (
+            <CapCaptcha
+              key={capResetKey}
+              endpoint={cap.endpoint}
+              keyId={cap.keyId}
+              onToken={async (token) => {
+                await verifyCaptcha(artalk, { value: token });
+                setCapVerified(true);
+              }}
+            />
+            <p className="text-muted-foreground text-right text-xs">
+              {capVerified ? '已完成验证，可以发表评论' : '请先完成人机验证'}
+            </p>
+          </div>
+        )}
+
+        {!capEnabled && captchaState && (
+          <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
+            {captchaState.type === 'iframe' ? (
               <iframe
                 src={captchaState.url}
                 referrerPolicy="strict-origin-when-cross-origin"
@@ -785,8 +806,8 @@ function CommentForm({
             )}
             <Button
               type="submit"
-              disabled={locked || loading}
-              title={locked ? '请先完成验证' : undefined}
+              disabled={locked || loading || (capEnabled && !capVerified)}
+              title={locked || (capEnabled && !capVerified) ? '请先完成验证' : undefined}
             >
               {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
               {conf.sendBtn || '发表评论'}
@@ -1256,16 +1277,9 @@ export default function CommentSystem({ path }: { path: string }) {
   const setupCaptcha = useCallback(
     async (target: 'top' | number) => {
       if (isCapConfigured(artalkConfig.capCaptcha)) {
-        setCaptchaState({
-          type: 'cap',
-          target,
-          onVerify: async (token: string) => {
-            await verifyCaptcha(client, { value: token });
-            setCaptchaState(null);
-            pendingSubmit.current?.();
-            pendingSubmit.current = null;
-          },
-        });
+        // Cap 在表单里提前渲染，正常不会走到这里（按钮未验证时不可点）。
+        // 能到这里说明验证状态过期/被消耗，提示用户重新验证即可。
+        showToast('验证已失效，请重新完成验证后重试', 2500, 'error');
         return;
       }
 
@@ -1469,11 +1483,11 @@ export default function CommentSystem({ path }: { path: string }) {
       {}
       {showAdminLogin && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50"
+          className="fixed inset-0 z-[100] flex animate-[fade-in_150ms_ease-out] items-center justify-center bg-black/50 backdrop-blur-sm"
           onClick={closeAdminLogin}
         >
           <div
-            className="bg-background w-[360px] rounded-xl p-6 shadow-2xl"
+            className="bg-background w-[360px] animate-[pop-in_180ms_ease-out] rounded-xl p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className="mb-4 text-lg font-semibold">管理员登录</h3>
@@ -1495,12 +1509,6 @@ export default function CommentSystem({ path }: { path: string }) {
                 onKeyDown={(e) => e.key === 'Enter' && handleAdminLogin()}
               />
               {adminLoginErr && <p className="text-destructive text-sm">{adminLoginErr}</p>}
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={closeAdminLogin}>
-                  取消
-                </Button>
-                <Button onClick={handleAdminLogin}>登录</Button>
-              </div>
               {adminCaptcha && (
                 <div className="mt-3 flex flex-col gap-2">
                   {adminCaptcha.type === 'cap' ? (
@@ -1588,6 +1596,12 @@ export default function CommentSystem({ path }: { path: string }) {
                   )}
                 </div>
               )}
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={closeAdminLogin}>
+                  取消
+                </Button>
+                <Button onClick={handleAdminLogin}>登录</Button>
+              </div>
             </div>
           </div>
         </div>
