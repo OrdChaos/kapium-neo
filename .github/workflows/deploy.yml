@@ -74,7 +74,7 @@ jobs:
           ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
 
       - name: Deploy dist to VPS
-        timeout-minutes: 10
+        timeout-minutes: 25
         env:
           VPS_HOST: ${{ secrets.DEPLOY_VPS_HOST }}
           VPS_PORT: ${{ secrets.DEPLOY_VPS_PORT }}
