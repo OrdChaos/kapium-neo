@@ -183,7 +183,10 @@ export default function Modal({
         tabIndex={-1}
         onKeyDown={handlePanelKeyDown}
         className={cn(
-          'border-border bg-card relative z-[80] flex max-h-full w-full min-w-0 flex-col overflow-hidden rounded-xl border shadow-2xl transition-all duration-200 outline-none',
+          'border-border bg-card relative z-[80] flex w-full min-w-0 flex-col overflow-hidden rounded-xl border shadow-2xl transition-all duration-200 outline-none',
+          placement === 'top'
+            ? 'max-h-[calc(100dvh-8rem)] sm:max-h-[calc(100dvh-12rem)] [@media(max-height:520px)]:max-h-[calc(100dvh-2rem)]'
+            : 'max-h-full',
           visible ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
           SIZES[size],
           className,
