@@ -7,6 +7,27 @@
 import type { ArtalkConfig } from '@/config/artalk';
 import { artalkConfig as defaultConfig } from '@/config/artalk';
 
+/** Artalk API 错误：保留 HTTP 状态与响应体，便于识别 need_captcha 等信号 */
+export class ArtalkApiError extends Error {
+  readonly status: number;
+  readonly data?: Record<string, unknown>;
+
+  constructor(message: string, status: number, data?: Record<string, unknown>) {
+    super(message);
+    this.name = 'ArtalkApiError';
+    this.status = status;
+    this.data = data;
+  }
+}
+
+/** 判断错误是否由“需要验证码”引起（优先看 403 + need_captcha，其次兼容消息文案） */
+export function isCaptchaRequired(error: unknown): boolean {
+  const err = error as Partial<ArtalkApiError> | null | undefined;
+  if (!err) return false;
+  if (err.status === 403 && err.data?.need_captcha === true) return true;
+  return /验证码|captcha/i.test(err.message ?? '');
+}
+
 export class ArtalkClient {
   readonly server: string;
   readonly siteName: string;
@@ -55,7 +76,6 @@ export class ArtalkClient {
     const res = await fetch(this.url(path, params), {
       method: 'GET',
       headers: this.headers(),
-      credentials: 'include',
     });
     return this.handleResponse<T>(res);
   }
@@ -66,7 +86,6 @@ export class ArtalkClient {
       method: 'POST',
       headers: this.headers('application/json'),
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      credentials: 'include',
     });
     return this.handleResponse<T>(res);
   }
@@ -77,7 +96,6 @@ export class ArtalkClient {
       method: 'PUT',
       headers: this.headers('application/json'),
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      credentials: 'include',
     });
     return this.handleResponse<T>(res);
   }
@@ -87,7 +105,6 @@ export class ArtalkClient {
     const res = await fetch(this.url(path), {
       method: 'DELETE',
       headers: this.headers(),
-      credentials: 'include',
     });
     return this.handleResponse<T>(res);
   }
@@ -100,7 +117,6 @@ export class ArtalkClient {
       method: 'POST',
       headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
       body: formData,
-      credentials: 'include',
     });
     return this.handleResponse<T>(res);
   }
@@ -109,13 +125,15 @@ export class ArtalkClient {
   private async handleResponse<T>(res: Response): Promise<T> {
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;
+      let data: Record<string, unknown> | undefined;
       try {
-        const errorBody = await res.json();
-        if (errorBody?.msg) msg = errorBody.msg;
+        const errorBody = (await res.json()) as Record<string, unknown>;
+        if (typeof errorBody?.msg === 'string') msg = errorBody.msg;
+        data = errorBody;
       } catch {
         // non-JSON body
       }
-      throw new Error(`[Artalk] ${msg}`);
+      throw new ArtalkApiError(`[Artalk] ${msg}`, res.status, data);
     }
     const contentType = res.headers.get('content-type') ?? '';
     if (contentType.includes('application/json')) {
