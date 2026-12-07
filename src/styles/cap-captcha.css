@@ -1,0 +1,25 @@
+/**
+ * Cap 验证码（前端自渲染）
+ *
+ * - 宽度随容器自适应（最大 260px），窄屏时收缩；
+ * - 配色直接复用站点主题令牌，深浅主题自动跟随；
+ * - 只作用于真实的 cap-widget 元素，不影响其它组件。
+ */
+cap-widget {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+
+  --cap-widget-width: 100%;
+  --cap-widget-height: 58px;
+  --cap-background: var(--card);
+  --cap-border-color: var(--border);
+  --cap-color: var(--foreground);
+  --cap-checkbox-background: var(--muted);
+  --cap-checkbox-border: 1px solid var(--border);
+  --cap-checkbox-border-radius: 6px;
+  --cap-font: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  --cap-spinner-color: var(--primary);
+  --cap-spinner-background-color: var(--muted);
+  --cap-focus-ring: var(--ring);
+}

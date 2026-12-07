@@ -12,9 +12,11 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import rehypeRaw from 'rehype-raw';
+import CapCaptcha from '@/components/CapCaptcha';
 import { showToast } from '@/lib/toast';
 import insane from 'insane';
-import { ArtalkClient } from '@/lib/artalk/client';
+import { ArtalkClient, isCaptchaRequired } from '@/lib/artalk/client';
+import { isCapConfigured } from '@/lib/artalk/cap';
 import type { CommentItem } from '@/lib/artalk/adapter';
 import { fetchComments, postComment } from '@/lib/artalk/adapter';
 import { getConf } from '@/lib/artalk/system';
@@ -221,6 +223,11 @@ type CaptchaState =
       target: 'top' | number;
       onVerified: () => void;
       onCancel: () => void;
+    }
+  | {
+      type: 'cap';
+      target: 'top' | number;
+      onVerify: (token: string) => Promise<void>;
     }
   | null;
 
@@ -702,12 +709,18 @@ function CommentForm({
 
         {}
         {captchaState && (
-          <div className="mt-2 flex justify-end">
-            {captchaState.type === 'iframe' ? (
+          <div className="mt-2 flex w-full justify-end">
+            {captchaState.type === 'cap' ? (
+              <CapCaptcha
+                endpoint={artalkConfig.capCaptcha.endpoint}
+                keyId={artalkConfig.capCaptcha.keyId}
+                onToken={captchaState.onVerify}
+              />
+            ) : captchaState.type === 'iframe' ? (
               <iframe
                 src={captchaState.url}
                 referrerPolicy="strict-origin-when-cross-origin"
-                className="h-[78px] w-[300px] border-0"
+                className="h-[78px] w-full max-w-[300px] border-0 sm:w-[300px]"
                 title="Captcha"
               />
             ) : (
@@ -1040,7 +1053,7 @@ export default function CommentSystem({ path }: { path: string }) {
   const [adminLoginErr, setAdminLoginErr] = useState('');
   const [adminForm, setAdminForm] = useState({ email: '', password: '' });
   const [adminCaptcha, setAdminCaptcha] = useState<
-    { type: 'image'; imgData: string } | { type: 'iframe'; url: string } | null
+    { type: 'image'; imgData: string } | { type: 'iframe'; url: string } | { type: 'cap' } | null
   >(null);
   const [adminCaptchaCode, setAdminCaptchaCode] = useState('');
   const [adminCaptchaError, setAdminCaptchaError] = useState('');
@@ -1128,7 +1141,11 @@ export default function CommentSystem({ path }: { path: string }) {
       pendingSubmit.current = null;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '登录失败';
-      if (msg.includes('验证码') || msg.includes('captcha')) {
+      if (isCaptchaRequired(err)) {
+        if (isCapConfigured(artalkConfig.capCaptcha)) {
+          setAdminCaptcha({ type: 'cap' });
+          return;
+        }
         try {
           const captchaRes = await getCaptcha(client);
           if (captchaRes.img_data) {
@@ -1234,6 +1251,20 @@ export default function CommentSystem({ path }: { path: string }) {
   /** 获取验证码类型并设置状态，优先图片，回退 iframe */
   const setupCaptcha = useCallback(
     async (target: 'top' | number) => {
+      if (isCapConfigured(artalkConfig.capCaptcha)) {
+        setCaptchaState({
+          type: 'cap',
+          target,
+          onVerify: async (token: string) => {
+            await verifyCaptcha(client, { value: token });
+            setCaptchaState(null);
+            pendingSubmit.current?.();
+            pendingSubmit.current = null;
+          },
+        });
+        return;
+      }
+
       try {
         const res = await getCaptcha(client);
         if (res.img_data) {
@@ -1302,7 +1333,7 @@ export default function CommentSystem({ path }: { path: string }) {
         return true;
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : '发表评论失败';
-        if (msg.includes('验证码') || msg.includes('captcha')) {
+        if (isCaptchaRequired(err)) {
           pendingSubmit.current = doSubmit;
           await setupCaptcha('top');
           return false;
@@ -1341,7 +1372,7 @@ export default function CommentSystem({ path }: { path: string }) {
         return true;
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : '发表回复失败';
-        if (msg.includes('验证码') || msg.includes('captcha')) {
+        if (isCaptchaRequired(err)) {
           pendingSubmit.current = doSubmit;
           await setupCaptcha(parentId);
           return false;
@@ -1464,12 +1495,23 @@ export default function CommentSystem({ path }: { path: string }) {
               </div>
               {adminCaptcha && (
                 <div className="mt-3 flex flex-col gap-2">
-                  {adminCaptcha.type === 'iframe' ? (
-                    <div className="flex justify-end">
+                  {adminCaptcha.type === 'cap' ? (
+                    <CapCaptcha
+                      endpoint={artalkConfig.capCaptcha.endpoint}
+                      keyId={artalkConfig.capCaptcha.keyId}
+                      className="ml-auto"
+                      onToken={async (token) => {
+                        await verifyCaptcha(client, { value: token });
+                        setAdminCaptcha(null);
+                        await handleAdminLogin();
+                      }}
+                    />
+                  ) : adminCaptcha.type === 'iframe' ? (
+                    <div className="flex w-full justify-end">
                       <iframe
                         src={adminCaptcha.url}
                         referrerPolicy="strict-origin-when-cross-origin"
-                        className="h-[78px] w-[300px] border-0"
+                        className="h-[78px] w-full max-w-[300px] border-0 sm:w-[300px]"
                         title="Captcha"
                       />
                     </div>
