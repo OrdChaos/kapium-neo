@@ -65,6 +65,7 @@ export default function Modal({
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
+  const backdropGuardedRef = useRef(false);
   const titleId = useId();
 
   // 保留关闭动画：先淡出再卸载
@@ -160,7 +161,20 @@ export default function Modal({
           'fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-200',
           visible ? 'opacity-100' : 'opacity-0',
         )}
-        onClick={onClose}
+        onPointerDownCapture={() => {
+          backdropGuardedRef.current = Boolean(
+            document.querySelector(
+              '[data-radix-popper-content-wrapper], [role="listbox"], [role="menu"]',
+            ),
+          );
+        }}
+        onClick={() => {
+          if (backdropGuardedRef.current) {
+            backdropGuardedRef.current = false;
+            return;
+          }
+          onClose();
+        }}
         aria-hidden="true"
       />
 

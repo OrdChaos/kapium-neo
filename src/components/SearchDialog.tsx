@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Search, Clock, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import {
   loadPagefind,
   rankByTitle,
