@@ -384,19 +384,22 @@ function CommentForm({
   // Cap 验证码：提前渲染，验证通过后才允许提交
   const cap = artalkConfig.capCaptcha;
   const capEnabled = isCapConfigured(cap);
-  const [capNeeded, setCapNeeded] = useState(false);
+  const [capNeeded, setCapNeeded] = useState<boolean | null>(null);
   const [capVerified, setCapVerified] = useState(false);
   const [capResetKey, setCapResetKey] = useState(0);
   const pendingCapSubmit = useRef<FormData | null>(null);
-  const needsCaptcha = capEnabled && !isAdmin && capNeeded && active;
+  const needsCaptcha = capEnabled && !isAdmin && active && capNeeded === true;
+  const capStatusLoading = capEnabled && !isAdmin && active && capNeeded === null;
 
   // 挂载时向服务端确认“当前这个访客是否需要验证码”
   useEffect(() => {
     if (!capEnabled || isAdmin || !active) {
-      setCapNeeded(false);
+      setCapNeeded(null);
       setCapVerified(false);
       return;
     }
+    setCapNeeded(null);
+    setCapVerified(false);
     let cancelled = false;
     getCaptchaStatus(artalk)
       .then((res) => {
@@ -404,7 +407,9 @@ function CommentForm({
         setCapNeeded(!res.is_pass);
         setCapVerified(false);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setCapNeeded(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -557,6 +562,10 @@ function CommentForm({
       showToast('请填写昵称、邮箱和评论内容', 2000, 'error');
       return;
     }
+    if (capStatusLoading) {
+      showToast('验证码准备中，请稍候', 1500, 'error');
+      return;
+    }
     if (needsCaptcha && !capVerified) {
       showToast('请先完成人机验证', 2000, 'error');
       return;
@@ -663,31 +672,42 @@ function CommentForm({
 
         {capEnabled && !isAdmin && active && !locked && (
           <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
-            <CapCaptcha
-              key={`${capNeeded ? 'verify' : 'solved'}-${capResetKey}`}
-              endpoint={cap.endpoint}
-              keyId={cap.keyId}
-              solved={!capNeeded}
-              onToken={async (token) => {
-                await verifyCaptcha(artalk, { value: token });
-                setCapVerified(true);
+            {capNeeded === null ? (
+              <div
+                className="border-border bg-muted/30 flex h-[58px] w-full max-w-[260px] animate-pulse items-center justify-center rounded-[14px] border"
+                aria-live="polite"
+              >
+                <span className="text-muted-foreground text-xs">验证码准备中…</span>
+              </div>
+            ) : (
+              <>
+                <CapCaptcha
+                  key={`${capNeeded ? 'verify' : 'solved'}-${capResetKey}`}
+                  endpoint={cap.endpoint}
+                  keyId={cap.keyId}
+                  solved={!capNeeded}
+                  onToken={async (token) => {
+                    await verifyCaptcha(artalk, { value: token });
+                    setCapVerified(true);
 
-                const data = pendingCapSubmit.current;
-                if (!data) return;
-                pendingCapSubmit.current = null;
-                try {
-                  const ok = await onSubmit(data);
-                  if (ok) {
-                    setFormData((prev) => ({ ...prev, content: '' }));
-                    setShowPreview(false);
-                  }
-                } catch {}
-                await refreshCapStatus();
-              }}
-            />
-            <p className="text-muted-foreground text-right text-xs">
-              {capVerified || !capNeeded ? '已完成验证，可以发表评论' : '请先完成人机验证'}
-            </p>
+                    const data = pendingCapSubmit.current;
+                    if (!data) return;
+                    pendingCapSubmit.current = null;
+                    try {
+                      const ok = await onSubmit(data);
+                      if (ok) {
+                        setFormData((prev) => ({ ...prev, content: '' }));
+                        setShowPreview(false);
+                      }
+                    } catch {}
+                    await refreshCapStatus();
+                  }}
+                />
+                <p className="text-muted-foreground text-right text-xs">
+                  {capVerified || !capNeeded ? '已完成验证，可以发表评论' : '请先完成人机验证'}
+                </p>
+              </>
+            )}
           </div>
         )}
 
@@ -877,7 +897,7 @@ function CommentForm({
             )}
             <Button
               type="submit"
-              disabled={locked || loading || (needsCaptcha && !capVerified)}
+              disabled={locked || loading || capStatusLoading || (needsCaptcha && !capVerified)}
               title={locked || (needsCaptcha && !capVerified) ? '请先完成验证' : undefined}
             >
               {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
