@@ -593,6 +593,89 @@ function CommentForm({
           </div>
         </div>
 
+        {captchaState && (
+          <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
+            {captchaState.type === 'cap' ? (
+              <CapCaptcha
+                endpoint={artalkConfig.capCaptcha.endpoint}
+                keyId={artalkConfig.capCaptcha.keyId}
+                onToken={captchaState.onVerify}
+              />
+            ) : captchaState.type === 'iframe' ? (
+              <iframe
+                src={captchaState.url}
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="h-[78px] w-full max-w-[300px] border-0 sm:w-[300px]"
+                title="Captcha"
+              />
+            ) : (
+              <div>
+                <div className="flex items-center gap-2">
+                  <img
+                    src={captchaState.imgData}
+                    alt="验证码"
+                    className="h-9 w-[120px] cursor-pointer rounded border object-contain"
+                    onClick={() => captchaState.onRefresh()}
+                    title="点击刷新验证码"
+                  />
+                  <input
+                    className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring h-9 w-28 rounded-md border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    placeholder="验证码"
+                    value={captchaCode}
+                    onChange={(e) => {
+                      setCaptchaCode(e.target.value);
+                      setCaptchaError('');
+                    }}
+                    onKeyDown={async (e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        setCaptchaVerifying(true);
+                        setCaptchaError('');
+                        try {
+                          await captchaState.onVerify(captchaCode.trim());
+                          setCaptchaCode('');
+                        } catch {
+                          setCaptchaError('验证码错误');
+                          setCaptchaCode('');
+                          await captchaState.onRefresh();
+                        } finally {
+                          setCaptchaVerifying(false);
+                        }
+                      }
+                    }}
+                    disabled={captchaVerifying}
+                    autoFocus
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={captchaVerifying || !captchaCode.trim()}
+                    onClick={async () => {
+                      setCaptchaVerifying(true);
+                      setCaptchaError('');
+                      try {
+                        await captchaState.onVerify(captchaCode.trim());
+                        setCaptchaCode('');
+                      } catch {
+                        setCaptchaError('验证码错误');
+                        setCaptchaCode('');
+                        await captchaState.onRefresh();
+                      } finally {
+                        setCaptchaVerifying(false);
+                      }
+                    }}
+                  >
+                    {captchaVerifying && <LoaderCircle className="mr-1 h-3 w-3 animate-spin" />}
+                    验证
+                  </Button>
+                </div>
+                {captchaError && <p className="text-destructive mt-1 text-xs">{captchaError}</p>}
+              </div>
+            )}
+            <p className="text-muted-foreground text-right text-xs">完成验证后将自动发表评论</p>
+          </div>
+        )}
+
         <div className="flex items-center justify-between">
           <div className="relative">
             <Button
@@ -700,95 +783,16 @@ function CommentForm({
                 {showPreview ? '编辑' : '预览'}
               </Button>
             )}
-            <Button type="submit" disabled={locked || loading}>
+            <Button
+              type="submit"
+              disabled={locked || loading}
+              title={locked ? '请先完成验证' : undefined}
+            >
               {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
               {conf.sendBtn || '发表评论'}
             </Button>
           </div>
         </div>
-
-        {}
-        {captchaState && (
-          <div className="mt-2 flex w-full justify-end">
-            {captchaState.type === 'cap' ? (
-              <CapCaptcha
-                endpoint={artalkConfig.capCaptcha.endpoint}
-                keyId={artalkConfig.capCaptcha.keyId}
-                onToken={captchaState.onVerify}
-              />
-            ) : captchaState.type === 'iframe' ? (
-              <iframe
-                src={captchaState.url}
-                referrerPolicy="strict-origin-when-cross-origin"
-                className="h-[78px] w-full max-w-[300px] border-0 sm:w-[300px]"
-                title="Captcha"
-              />
-            ) : (
-              <div>
-                <div className="flex items-center gap-2">
-                  <img
-                    src={captchaState.imgData}
-                    alt="验证码"
-                    className="h-9 w-[120px] cursor-pointer rounded border object-contain"
-                    onClick={() => captchaState.onRefresh()}
-                    title="点击刷新验证码"
-                  />
-                  <input
-                    className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring h-9 w-28 rounded-md border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                    placeholder="验证码"
-                    value={captchaCode}
-                    onChange={(e) => {
-                      setCaptchaCode(e.target.value);
-                      setCaptchaError('');
-                    }}
-                    onKeyDown={async (e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        setCaptchaVerifying(true);
-                        setCaptchaError('');
-                        try {
-                          await captchaState.onVerify(captchaCode.trim());
-                          setCaptchaCode('');
-                        } catch {
-                          setCaptchaError('验证码错误');
-                          setCaptchaCode('');
-                          await captchaState.onRefresh();
-                        } finally {
-                          setCaptchaVerifying(false);
-                        }
-                      }
-                    }}
-                    disabled={captchaVerifying}
-                    autoFocus
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={captchaVerifying || !captchaCode.trim()}
-                    onClick={async () => {
-                      setCaptchaVerifying(true);
-                      setCaptchaError('');
-                      try {
-                        await captchaState.onVerify(captchaCode.trim());
-                        setCaptchaCode('');
-                      } catch {
-                        setCaptchaError('验证码错误');
-                        setCaptchaCode('');
-                        await captchaState.onRefresh();
-                      } finally {
-                        setCaptchaVerifying(false);
-                      }
-                    }}
-                  >
-                    {captchaVerifying && <LoaderCircle className="mr-1 h-3 w-3 animate-spin" />}
-                    验证
-                  </Button>
-                </div>
-                {captchaError && <p className="text-destructive mt-1 text-xs">{captchaError}</p>}
-              </div>
-            )}
-          </div>
-        )}
       </form>
     </div>
   );
@@ -1335,11 +1339,13 @@ export default function CommentSystem({ path }: { path: string }) {
         const msg = err instanceof Error ? err.message : '发表评论失败';
         if (isCaptchaRequired(err)) {
           pendingSubmit.current = doSubmit;
+          setSubmitting(false);
           await setupCaptcha('top');
           return false;
         }
         if (msg.includes('管理员') || msg.includes('admin')) {
           pendingSubmit.current = doSubmit;
+          setSubmitting(false);
           setShowAdminLogin(true);
           return false;
         }
@@ -1374,11 +1380,13 @@ export default function CommentSystem({ path }: { path: string }) {
         const msg = err instanceof Error ? err.message : '发表回复失败';
         if (isCaptchaRequired(err)) {
           pendingSubmit.current = doSubmit;
+          setSubmitting(false);
           await setupCaptcha(parentId);
           return false;
         }
         if (msg.includes('管理员') || msg.includes('admin')) {
           pendingSubmit.current = doSubmit;
+          setSubmitting(false);
           setShowAdminLogin(true);
           return false;
         }
