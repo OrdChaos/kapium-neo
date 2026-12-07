@@ -426,7 +426,7 @@ export default function CommentReportDialog() {
             id="report-evidence_url"
             label="证据链接（选填）"
             error={errors.evidence_url}
-            hint="可提供网盘、截图或原始页面链接。请勿在公开表单中提交身份证、住址、电话号码等敏感材料。"
+            hint="若提供图像、文件等证据，请将图像上传至百度网盘或夸克网盘，分享后在此处提供链接。请勿在此处提交身份证、住址、电话号码等隐私内容。"
           >
             <textarea
               id="report-evidence_url"
