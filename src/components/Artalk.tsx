@@ -677,11 +677,9 @@ function CommentForm({
                 await refreshCapStatus();
               }}
             />
-            {capNeeded && (
-              <p className="text-muted-foreground text-right text-xs">
-                {capVerified ? '已完成验证，可以发表评论' : '请先完成人机验证'}
-              </p>
-            )}
+            <p className="text-muted-foreground text-right text-xs">
+              {capVerified || !capNeeded ? '已完成验证，可以发表评论' : '请先完成人机验证'}
+            </p>
           </div>
         )}
 
