@@ -1,15 +1,19 @@
-import { ChevronDown } from 'lucide-react';
+import ReportAccordion from '@/components/report/ReportAccordion';
 
-export default function ReportPrivacy() {
+export default function ReportPrivacy({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   return (
-    <details id="report-privacy" className="border-border bg-muted/30 group rounded-lg border">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium">
-        <span>《个人信息处理说明》</span>
-        <ChevronDown
-          className="report-chevron text-muted-foreground size-4 shrink-0 transition-transform duration-200"
-          aria-hidden="true"
-        />
-      </summary>
+    <ReportAccordion
+      id="report-privacy"
+      title="《个人信息处理说明》"
+      open={open}
+      onOpenChange={onOpenChange}
+    >
       <div className="border-border text-muted-foreground space-y-4 border-t px-4 py-4 text-sm leading-6">
         <p>本表单由本站用于处理评论举报。</p>
 
@@ -94,6 +98,6 @@ export default function ReportPrivacy() {
           </p>
         </section>
       </div>
-    </details>
+    </ReportAccordion>
   );
 }

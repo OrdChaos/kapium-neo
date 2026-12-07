@@ -132,7 +132,17 @@ export function SelectContent({
   children: React.ReactNode;
 }) {
   const { open, setOpen, triggerId } = useSelect();
+  const [mounted, setMounted] = React.useState(open);
   const listRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setMounted(false), 160);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -145,9 +155,12 @@ export function SelectContent({
     return () => cancelAnimationFrame(raf);
   }, [open]);
 
+  if (!mounted) return null;
+
   return (
-    <PopoverPrimitive.Portal>
+    <PopoverPrimitive.Portal forceMount>
       <PopoverPrimitive.Content
+        forceMount
         side="bottom"
         align="start"
         sideOffset={4}
@@ -157,6 +170,7 @@ export function SelectContent({
           'w-[var(--radix-popover-trigger-width)]',
           'max-h-[min(20rem,var(--radix-popover-content-available-height))] overflow-y-auto',
           'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2',
+          'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:pointer-events-none',
           className,
         )}
         onOpenAutoFocus={(event) => event.preventDefault()}

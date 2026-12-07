@@ -75,6 +75,8 @@ export default function CommentReportDialog() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successId, setSuccessId] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   const firstFieldRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -88,6 +90,8 @@ export default function CommentReportDialog() {
       setErrors({});
       setSubmitting(false);
       setConsent(false);
+      setRulesOpen(false);
+      setPrivacyOpen(false);
       setCapToken('');
       setCapSolved(false);
       setCapResetKey((key) => key + 1);
@@ -108,17 +112,19 @@ export default function CommentReportDialog() {
   };
 
   const reveal = (id: string) => {
-    const el = document.getElementById(id) as HTMLDetailsElement | null;
-    if (!el) return;
-    el.open = true;
+    if (id === 'report-rules') setRulesOpen(true);
+    if (id === 'report-privacy') setPrivacyOpen(true);
 
     // 只滚动弹窗内容区，避免整页/卡片被 scrollIntoView 带偏
     requestAnimationFrame(() => {
-      const body = el.closest<HTMLElement>('[data-modal-body]');
-      if (!body) return;
-      const top =
-        el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
-      body.scrollTo({ top, behavior: 'smooth' });
+      requestAnimationFrame(() => {
+        const el = document.getElementById(id);
+        const body = el?.closest<HTMLElement>('[data-modal-body]');
+        if (!el || !body) return;
+        const top =
+          el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+        body.scrollTo({ top, behavior: 'smooth' });
+      });
     });
   };
 
@@ -252,7 +258,15 @@ export default function CommentReportDialog() {
             本表单仅受理本站评论区中的违法违规、垃圾广告、人身攻击、隐私泄露及侵权内容。
           </p>
           <p className="text-muted-foreground text-sm leading-6">
-            举报前请先阅读《评论举报规则》。请提供能够准确定位评论的页面链接和必要说明。恶意举报、重复举报和明显缺乏依据的举报可能被拒绝，并限制后续提交。
+            举报前请先阅读
+            <button
+              type="button"
+              onClick={() => reveal('report-rules')}
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              《评论举报规则》
+            </button>
+            。请提供能够准确定位评论的页面链接和必要说明。恶意举报、重复举报和明显缺乏依据的举报可能被拒绝，并限制后续提交。
           </p>
           <p className="text-muted-foreground text-sm leading-6">
             提交成功后会生成举报编号，请留存以便后续查询或补充材料。
@@ -427,7 +441,7 @@ export default function CommentReportDialog() {
             id="report-contact_email"
             label="联系邮箱（选填）"
             error={errors.contact_email}
-            hint="选填，用于补充材料和接收处理结果。"
+            hint="用于补充材料和接收处理结果。"
           >
             <input
               id="report-contact_email"
@@ -447,8 +461,8 @@ export default function CommentReportDialog() {
             />
           </Field>
 
-          <ReportRules />
-          <ReportPrivacy />
+          <ReportRules open={rulesOpen} onOpenChange={setRulesOpen} />
+          <ReportPrivacy open={privacyOpen} onOpenChange={setPrivacyOpen} />
 
           <div className="border-border bg-muted/20 flex items-start gap-3 rounded-lg border p-4">
             <input

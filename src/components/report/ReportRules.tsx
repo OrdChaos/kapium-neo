@@ -1,15 +1,19 @@
-import { ChevronDown } from 'lucide-react';
+import ReportAccordion from '@/components/report/ReportAccordion';
 
-export default function ReportRules() {
+export default function ReportRules({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
   return (
-    <details id="report-rules" className="border-border bg-muted/30 group rounded-lg border">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium">
-        <span>《评论举报规则》</span>
-        <ChevronDown
-          className="report-chevron text-muted-foreground size-4 shrink-0 transition-transform duration-200"
-          aria-hidden="true"
-        />
-      </summary>
+    <ReportAccordion
+      id="report-rules"
+      title="《评论举报规则》"
+      open={open}
+      onOpenChange={onOpenChange}
+    >
       <div className="border-border text-muted-foreground space-y-4 border-t px-4 py-4 text-sm leading-6">
         <section className="space-y-2">
           <h3 className="text-foreground font-semibold">一、受理范围</h3>
@@ -113,6 +117,6 @@ export default function ReportRules() {
           <p>本规则不构成法律意见。涉及正式法律争议的，请咨询专业律师或通过正式法律途径处理。</p>
         </section>
       </div>
-    </details>
+    </ReportAccordion>
   );
 }
