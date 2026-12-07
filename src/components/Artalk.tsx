@@ -20,6 +20,7 @@ import { isCapConfigured } from '@/lib/artalk/cap';
 import type { CommentItem } from '@/lib/artalk/adapter';
 import { fetchComments, postComment } from '@/lib/artalk/adapter';
 import { getConf } from '@/lib/artalk/system';
+import { getUserStatus } from '@/lib/artalk/auth';
 import { getCaptchaStatus, getCaptcha, verifyCaptcha } from '@/lib/artalk/captcha';
 import { login as adminLogin } from '@/lib/artalk/user';
 import { cn } from '@/lib/utils';
@@ -372,9 +373,42 @@ function CommentForm({
   // Cap 验证码：提前渲染，验证通过后才允许提交
   const cap = artalkConfig.capCaptcha;
   const capEnabled = isCapConfigured(cap);
-  const needsCaptcha = capEnabled && !isAdmin;
+  const [capNeeded, setCapNeeded] = useState(false);
   const [capVerified, setCapVerified] = useState(false);
   const [capResetKey, setCapResetKey] = useState(0);
+  const pendingCapSubmit = useRef<FormData | null>(null);
+  const needsCaptcha = capEnabled && !isAdmin && capNeeded;
+
+  // 挂载时向服务端确认“当前这个访客是否需要验证码”
+  useEffect(() => {
+    if (!capEnabled || isAdmin) {
+      setCapNeeded(false);
+      setCapVerified(false);
+      return;
+    }
+    let cancelled = false;
+    getCaptchaStatus(artalk)
+      .then((res) => {
+        if (cancelled) return;
+        setCapNeeded(!res.is_pass);
+        setCapVerified(false);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [capEnabled, isAdmin]);
+
+  // 提交后重新询问服务端状态，决定下一条评论是否要显示验证码
+  const refreshCapStatus = async () => {
+    if (!capEnabled || isAdmin) return;
+    try {
+      const res = await getCaptchaStatus(artalk);
+      setCapNeeded(!res.is_pass);
+      setCapVerified(false);
+      setCapResetKey((k) => k + 1);
+    } catch {}
+  };
 
   // 图片验证码状态
   const [captchaCode, setCaptchaCode] = useState('');
@@ -521,15 +555,25 @@ function CommentForm({
         ? formData.website.trim()
         : `https://${formData.website.trim()}`
       : '';
-    const ok = await onSubmit({ ...formData, website: normalizedWebsite });
+    let ok = false;
+    try {
+      ok = await onSubmit({ ...formData, website: normalizedWebsite });
+    } catch (err) {
+      if (isCaptchaRequired(err) && capEnabled && !isAdmin) {
+        // 服务端刚刚要求验证码：切到验证状态，验证完成后自动重试这次提交
+        setCapNeeded(true);
+        pendingCapSubmit.current = { ...formData, website: normalizedWebsite };
+        return;
+      }
+      return;
+    }
     if (ok) {
       setFormData((prev) => ({ ...prev, content: '' }));
       setShowPreview(false);
+      pendingCapSubmit.current = null;
     }
-    if (needsCaptcha) {
-      // 一次提交会消耗一次验证通过状态，下一次评论需要重新验证
-      setCapVerified(false);
-      setCapResetKey((k) => k + 1);
+    if (capEnabled && !isAdmin) {
+      void refreshCapStatus();
     }
   };
 
@@ -615,6 +659,18 @@ function CommentForm({
               onToken={async (token) => {
                 await verifyCaptcha(artalk, { value: token });
                 setCapVerified(true);
+
+                const data = pendingCapSubmit.current;
+                if (!data) return;
+                pendingCapSubmit.current = null;
+                try {
+                  const ok = await onSubmit(data);
+                  if (ok) {
+                    setFormData((prev) => ({ ...prev, content: '' }));
+                    setShowPreview(false);
+                  }
+                } catch {}
+                await refreshCapStatus();
               }}
             />
             <p className="text-muted-foreground text-right text-xs">
@@ -1199,10 +1255,32 @@ export default function CommentSystem({ path }: { path: string }) {
 
   useEffect(() => {
     const saved = localStorage.getItem('artalk-admin-token');
-    if (saved) {
-      client.setToken(saved);
-      setIsAdmin(true);
-    }
+    if (!saved) return;
+
+    client.setToken(saved);
+    let cancelled = false;
+    getUserStatus(client)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.is_login && res.is_admin) {
+          setIsAdmin(true);
+          return;
+        }
+        // token 过期或已不是管理员：清掉，验证码逻辑恢复
+        client.setToken('');
+        localStorage.removeItem('artalk-admin-token');
+        setIsAdmin(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // 网络异常时保守处理：不当作管理员，避免绕过验证码
+        client.setToken('');
+        localStorage.removeItem('artalk-admin-token');
+        setIsAdmin(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [client]);
 
   const closeAdminLogin = () => {
@@ -1367,6 +1445,11 @@ export default function CommentSystem({ path }: { path: string }) {
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : '发表评论失败';
         if (isCaptchaRequired(err)) {
+          if (isCapConfigured(artalkConfig.capCaptcha) && !isAdmin) {
+            // Cap 模式交给表单处理：切换为“需要验证”，验证后自动补交
+            setSubmitting(false);
+            throw err;
+          }
           pendingSubmit.current = doSubmit;
           setSubmitting(false);
           await setupCaptcha('top');
@@ -1408,6 +1491,11 @@ export default function CommentSystem({ path }: { path: string }) {
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : '发表回复失败';
         if (isCaptchaRequired(err)) {
+          if (isCapConfigured(artalkConfig.capCaptcha) && !isAdmin) {
+            // Cap 模式交给表单处理：切换为“需要验证”，验证后自动补交
+            setSubmitting(false);
+            throw err;
+          }
           pendingSubmit.current = doSubmit;
           setSubmitting(false);
           await setupCaptcha(parentId);
