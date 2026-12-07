@@ -249,7 +249,14 @@ export default function CommentReportDialog() {
             个工作日内给出初步处理结果。如需补充材料，会通过你填写的邮箱联系。
           </p>
           <p className="text-muted-foreground text-xs leading-5">
-            请保留此编号，便于后续查询或补充材料。
+            请保留此编号。如需咨询处理结果或补充材料，请发送邮件至{' '}
+            <a
+              className="text-primary underline-offset-4 hover:underline"
+              href="mailto:orderchaos@ordchaos.com"
+            >
+              orderchaos@ordchaos.com
+            </a>
+            ，并在邮件中注明该编号。
           </p>
         </div>
       ) : (
@@ -269,7 +276,7 @@ export default function CommentReportDialog() {
             。请提供能够准确定位评论的页面链接和必要说明。恶意举报、重复举报和明显缺乏依据的举报可能被拒绝，并限制后续提交。
           </p>
           <p className="text-muted-foreground text-sm leading-6">
-            提交成功后会生成举报编号，请留存以便后续查询或补充材料。
+            提交成功后会生成举报编号，请留存；如需咨询处理结果或补充材料，请通过邮件联系。
           </p>
 
           {error && (
