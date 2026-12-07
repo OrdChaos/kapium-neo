@@ -90,10 +90,18 @@ jobs:
             -o ServerAliveCountMax=4
           )
 
+          # 尽量复用上一版的文件（硬链接），只传输本次变化的资源
+          LINK_DEST=/srv/www/ordchaos.com/current
+          RSYNC_EXTRA=()
+          if ssh "${SSH_OPTS[@]}" "deploy@$VPS_HOST" "test -d $LINK_DEST"; then
+            RSYNC_EXTRA+=(--link-dest="$LINK_DEST")
+            echo "using hardlink base: $LINK_DEST"
+          fi
+
           ok=0
           for attempt in 1 2 3; do
             echo "::group::rsync attempt ${attempt}/3"
-            if rsync -rlptz --delete --partial \
+            if rsync -rlptz --delete --partial "${RSYNC_EXTRA[@]}" \
               --timeout=60 \
               -e "ssh ${SSH_OPTS[*]}" \
               dist/ "deploy@$VPS_HOST:/srv/www/ordchaos.com/releases/$RELEASE/"; then
