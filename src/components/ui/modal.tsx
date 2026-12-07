@@ -91,6 +91,12 @@ export default function Modal({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        const target = event.target as Element | null;
+        if (
+          target?.closest?.('[data-radix-popper-content-wrapper], [role="listbox"], [role="menu"]')
+        ) {
+          return;
+        }
         event.preventDefault();
         onClose();
       }
@@ -140,7 +146,7 @@ export default function Modal({
   return createPortal(
     <div
       className={cn(
-        'fixed inset-0 z-[80] flex justify-center overflow-y-auto overscroll-contain px-4 py-4',
+        'fixed inset-0 z-[80] flex h-dvh justify-center overflow-hidden overscroll-contain px-4 py-4',
         placement === 'top' ? 'items-start pt-16 sm:pt-24' : 'items-center',
         '[@media(max-height:520px)]:pt-4 [@media(max-height:520px)]:pb-4',
       )}
@@ -163,8 +169,7 @@ export default function Modal({
         tabIndex={-1}
         onKeyDown={handlePanelKeyDown}
         className={cn(
-          'border-border bg-card relative z-[80] flex w-full min-w-0 flex-col overflow-hidden rounded-xl border shadow-2xl transition-all duration-200 outline-none',
-          'max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-4rem)]',
+          'border-border bg-card relative z-[80] flex max-h-full w-full min-w-0 flex-col overflow-hidden rounded-xl border shadow-2xl transition-all duration-200 outline-none',
           visible ? 'scale-100 opacity-100' : 'scale-95 opacity-0',
           SIZES[size],
           className,
@@ -191,6 +196,7 @@ export default function Modal({
         )}
 
         <div
+          data-modal-body
           className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6', bodyClassName)}
         >
           {children}

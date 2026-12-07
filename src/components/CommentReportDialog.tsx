@@ -2,6 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import Modal from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { loadCapWidget } from '@/lib/artalk/cap';
 
 const API_URL = 'https://statistics.ordchaos.com/api/forms/comment-report/submit';
@@ -157,7 +164,7 @@ export default function CommentReportDialog() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successId, setSuccessId] = useState<string | null>(null);
-  const firstFieldRef = useRef<HTMLSelectElement>(null);
+  const firstFieldRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleOpen = (event: Event) => {
@@ -193,7 +200,15 @@ export default function CommentReportDialog() {
     const el = document.getElementById(id) as HTMLDetailsElement | null;
     if (!el) return;
     el.open = true;
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+
+    // 只滚动弹窗内容区，避免整页/卡片被 scrollIntoView 带偏
+    requestAnimationFrame(() => {
+      const body = el.closest<HTMLElement>('[data-modal-body]');
+      if (!body) return;
+      const top =
+        el.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+      body.scrollTo({ top, behavior: 'smooth' });
+    });
   };
 
   const resetCap = () => {
@@ -395,23 +410,27 @@ export default function CommentReportDialog() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="report-report_type" label="举报类型" required error={errors.report_type}>
-              <select
-                id="report-report_type"
-                ref={firstFieldRef}
-                className={INPUT_CLASS}
+              <Select
                 value={form.report_type}
-                onChange={(e) => update('report_type', e.target.value)}
-                aria-invalid={!!errors.report_type}
-                aria-describedby={errors.report_type ? 'report-report_type-error' : undefined}
-                required
+                onValueChange={(value) => update('report_type', value)}
               >
-                <option value="">请选择</option>
-                {REPORT_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  id="report-report_type"
+                  ref={firstFieldRef}
+                  className="w-full"
+                  aria-invalid={!!errors.report_type}
+                  aria-describedby={errors.report_type ? 'report-report_type-error' : undefined}
+                >
+                  <SelectValue placeholder="请选择" />
+                </SelectTrigger>
+                <SelectContent className="z-[90]">
+                  {REPORT_TYPES.map((type) => (
+                    <SelectItem key={type} value={type}>
+                      {type}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
 
             <Field
@@ -420,22 +439,26 @@ export default function CommentReportDialog() {
               required
               error={errors.reporter_role}
             >
-              <select
-                id="report-reporter_role"
-                className={INPUT_CLASS}
+              <Select
                 value={form.reporter_role}
-                onChange={(e) => update('reporter_role', e.target.value)}
-                aria-invalid={!!errors.reporter_role}
-                aria-describedby={errors.reporter_role ? 'report-reporter_role-error' : undefined}
-                required
+                onValueChange={(value) => update('reporter_role', value)}
               >
-                <option value="">请选择</option>
-                {REPORTER_ROLES.map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger
+                  id="report-reporter_role"
+                  className="w-full"
+                  aria-invalid={!!errors.reporter_role}
+                  aria-describedby={errors.reporter_role ? 'report-reporter_role-error' : undefined}
+                >
+                  <SelectValue placeholder="请选择" />
+                </SelectTrigger>
+                <SelectContent className="z-[90]">
+                  {REPORTER_ROLES.map((role) => (
+                    <SelectItem key={role} value={role}>
+                      {role}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </Field>
           </div>
 
