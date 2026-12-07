@@ -623,10 +623,10 @@ function CommentForm({
           <textarea
             ref={textareaRef}
             className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full rounded-md border px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            placeholder={(conf.placeholder || '写下你的评论... 支持 Markdown 语法 *').replace(
+            placeholder={`${(conf.placeholder || '写下你的评论... 支持 Markdown 语法 *').replace(
               /<br\s*\/?>/gi,
               '\n',
-            )}
+            )}\n评论区支持 Markdown格式文本，可点击“预览”查看评论样式`}
             value={formData.content}
             onChange={(e) => setFormData({ ...formData, content: e.target.value })}
             rows={4}
