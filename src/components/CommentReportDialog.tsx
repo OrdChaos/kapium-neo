@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LoaderCircle } from 'lucide-react';
+import { ChevronDown, LoaderCircle } from 'lucide-react';
 import Modal from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import {
@@ -398,6 +398,9 @@ export default function CommentReportDialog() {
           <p className="text-muted-foreground text-sm leading-6">
             举报前请先阅读《评论举报规则》。请提供能够准确定位评论的页面链接和必要说明。恶意举报、重复举报和明显缺乏依据的举报可能被拒绝，并限制后续提交。
           </p>
+          <p className="text-muted-foreground text-sm leading-6">
+            提交成功后会生成举报编号，请留存以便后续查询或补充材料。
+          </p>
 
           {error && (
             <div
@@ -589,8 +592,12 @@ export default function CommentReportDialog() {
           </Field>
 
           <details id="report-rules" className="border-border bg-muted/30 group rounded-lg border">
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium">
-              《评论举报规则》
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium">
+              <span>《评论举报规则》</span>
+              <ChevronDown
+                className="report-chevron text-muted-foreground size-4 shrink-0 transition-transform duration-200"
+                aria-hidden="true"
+              />
             </summary>
             <div className="border-border text-muted-foreground space-y-4 border-t px-4 py-4 text-sm leading-6">
               <section className="space-y-2">
@@ -667,6 +674,10 @@ export default function CommentReportDialog() {
                 <h3 className="text-foreground font-semibold">六、隐私与信息安全</h3>
                 <p>举报信息仅用于核验、处理、回复和安全审计，不对外公开。</p>
                 <p>
+                  举报数据存储于本站自建的 rform
+                  表单服务，仅限有处理权限的人员访问；详细处理规则见《个人信息处理说明》。
+                </p>
+                <p>
                   请勿在举报内容或证据链接中主动提交与处理无关的身份证号、住址、电话号码、银行卡号等敏感信息。
                 </p>
               </section>
@@ -701,8 +712,12 @@ export default function CommentReportDialog() {
             id="report-privacy"
             className="border-border bg-muted/30 group rounded-lg border"
           >
-            <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium">
-              《个人信息处理说明》
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium">
+              <span>《个人信息处理说明》</span>
+              <ChevronDown
+                className="report-chevron text-muted-foreground size-4 shrink-0 transition-transform duration-200"
+                aria-hidden="true"
+              />
             </summary>
             <div className="border-border text-muted-foreground space-y-4 border-t px-4 py-4 text-sm leading-6">
               <p>本表单由本站用于处理评论举报。</p>
@@ -717,7 +732,9 @@ export default function CommentReportDialog() {
                   <li>举报说明；</li>
                   <li>证明材料链接；</li>
                   <li>联系邮箱（如填写）；</li>
-                  <li>提交时的 IP 地址、User-Agent 和提交时间。</li>
+                  <li>提交时的 IP 地址、User-Agent 和提交时间；</li>
+                  <li>举报提交编号；</li>
+                  <li>人机验证结果（用于确认提交者为真人，不用于广告追踪）。</li>
                 </ol>
               </section>
 
@@ -729,6 +746,7 @@ export default function CommentReportDialog() {
                   <li>定位和处理评论；</li>
                   <li>与举报人沟通补充材料；</li>
                   <li>处理申诉和反通知；</li>
+                  <li>生成举报编号并向举报人反馈处理结果；</li>
                   <li>安全审计、防刷和滥用防范。</li>
                 </ol>
               </section>
@@ -742,8 +760,12 @@ export default function CommentReportDialog() {
               </section>
 
               <section className="space-y-2">
-                <h3 className="text-foreground font-semibold">四、共享</h3>
-                <p>举报信息不会公开，也不会出售。除以下情况外，不向第三方提供：</p>
+                <h3 className="text-foreground font-semibold">四、共享与委托处理</h3>
+                <p>
+                  举报信息不会公开，也不会出售。举报数据存储于本站自建的 rform
+                  表单服务（statistics.ordchaos.com），仅限有处理权限的人员访问；邮件通知由邮件服务商发送。
+                </p>
+                <p>除以下情况外，不向第三方提供：</p>
                 <ol className="list-decimal space-y-1 pl-5">
                   <li>为处理举报所必需的邮件服务商；</li>
                   <li>法律法规要求或有权机关依法要求；</li>
@@ -768,7 +790,16 @@ export default function CommentReportDialog() {
               <section className="space-y-2">
                 <h3 className="text-foreground font-semibold">六、安全</h3>
                 <p>
-                  举报信息仅限有处理权限的人员访问。公开表单使用 Cap 验证、限流和访问控制减少滥用。
+                  举报信息仅限有处理权限的人员访问。公开表单使用 Cap
+                  验证、限流和访问控制减少滥用；提交与查询均通过 HTTPS 传输。
+                </p>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-foreground font-semibold">七、人机验证</h3>
+                <p>
+                  本表单使用本站自建的 Cap
+                  进行人机验证，用于区分真实用户与自动化提交，不接入第三方广告或追踪服务。验证令牌仅用于本次提交校验，不用于广告画像。
                 </p>
               </section>
             </div>

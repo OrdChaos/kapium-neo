@@ -48,6 +48,11 @@ body[data-btt-visible='true'] .toc-mobile-btn {
   }
 }
 
+/* 评论举报弹窗：规则卡片展开时旋转箭头 */
+details[open] .report-chevron {
+  transform: rotate(180deg);
+}
+
 @keyframes pop-in {
   from {
     opacity: 0;
