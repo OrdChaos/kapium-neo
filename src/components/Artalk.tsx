@@ -353,6 +353,7 @@ function CommentForm({
   conf,
   captchaState,
   isAdmin = false,
+  active = true,
 }: {
   onSubmit: (data: FormData) => Promise<boolean>;
   onCancel?: () => void;
@@ -362,6 +363,8 @@ function CommentForm({
   conf: FrontendConf;
   captchaState?: CaptchaState;
   isAdmin?: boolean;
+  /** 表单是否处于展开状态（折叠的回复表单不加载验证码） */
+  active?: boolean;
 }) {
   const locked = !!captchaState;
   const [formData, setFormData] = useState<FormData>({
@@ -377,11 +380,11 @@ function CommentForm({
   const [capVerified, setCapVerified] = useState(false);
   const [capResetKey, setCapResetKey] = useState(0);
   const pendingCapSubmit = useRef<FormData | null>(null);
-  const needsCaptcha = capEnabled && !isAdmin && capNeeded;
+  const needsCaptcha = capEnabled && !isAdmin && capNeeded && active;
 
   // 挂载时向服务端确认“当前这个访客是否需要验证码”
   useEffect(() => {
-    if (!capEnabled || isAdmin) {
+    if (!capEnabled || isAdmin || !active) {
       setCapNeeded(false);
       setCapVerified(false);
       return;
@@ -397,7 +400,7 @@ function CommentForm({
     return () => {
       cancelled = true;
     };
-  }, [capEnabled, isAdmin]);
+  }, [capEnabled, isAdmin, active]);
 
   // 提交后重新询问服务端状态，决定下一条评论是否要显示验证码
   const refreshCapStatus = async () => {
@@ -1037,6 +1040,7 @@ function CommentItemComponent({
             conf={conf}
             captchaState={captchaState?.target === comment.id ? captchaState : null}
             isAdmin={isAdmin}
+            active={replyingTo === comment.id}
           />
         </div>
       </div>
