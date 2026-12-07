@@ -8,10 +8,13 @@ interface CapCaptchaProps {
   /** 验证通过后回调，失败时抛出错误以触发组件重置 */
   onToken: (token: string) => Promise<void>;
   className?: string;
+  /** 服务端不要求验证时，直接把 widget 置为“你是真人”状态（不发请求） */
+  solved?: boolean;
 }
 
 interface CapWidgetElement extends HTMLElement {
   reset?: () => void;
+  updateUI?: (state: string, text: string, disabled?: boolean) => void;
 }
 
 interface CapSolveDetail {
@@ -22,7 +25,13 @@ interface CapErrorDetail {
   message?: string;
 }
 
-export default function CapCaptcha({ endpoint, keyId, onToken, className }: CapCaptchaProps) {
+export default function CapCaptcha({
+  endpoint,
+  keyId,
+  onToken,
+  className,
+  solved = false,
+}: CapCaptchaProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onTokenRef = useRef(onToken);
   const widgetRef = useRef<CapWidgetElement | null>(null);
@@ -64,7 +73,9 @@ export default function CapCaptcha({ endpoint, keyId, onToken, className }: CapC
         if (cancelled || !containerRef.current) return;
 
         const widget = document.createElement('cap-widget') as CapWidgetElement;
-        widget.setAttribute('data-cap-api-endpoint', `${endpoint.replace(/\/+$/, '')}/${keyId}/`);
+        if (!solved) {
+          widget.setAttribute('data-cap-api-endpoint', `${endpoint.replace(/\/+$/, '')}/${keyId}/`);
+        }
         // Cap 的语言键是小写完整标签（如 zh-cn / en），传 "zh" 会回退到英文
         const lang = (document.documentElement.lang || 'zh-CN').toLowerCase();
         widget.setAttribute('data-cap-lang', lang);
@@ -75,6 +86,13 @@ export default function CapCaptcha({ endpoint, keyId, onToken, className }: CapC
         containerRef.current.replaceChildren(widget);
         widgetRef.current = widget;
         setReady(true);
+
+        if (solved) {
+          // 没有 api-endpoint，widget 不会去请求 challenge/redeem
+          requestAnimationFrame(() => {
+            if (!cancelled) widget.updateUI?.('done', '你是真人', true);
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) setError('验证码加载失败，请检查网络');
@@ -90,7 +108,7 @@ export default function CapCaptcha({ endpoint, keyId, onToken, className }: CapC
       }
       widgetRef.current = null;
     };
-  }, [endpoint, keyId]);
+  }, [endpoint, keyId, solved]);
 
   return (
     <div className={cn('flex w-full max-w-[260px] flex-col items-end gap-1', className)}>
@@ -101,27 +119,6 @@ export default function CapCaptcha({ endpoint, keyId, onToken, className }: CapC
           {error}
         </p>
       )}
-    </div>
-  );
-}
-
-/** 不需要验证码时的“你是真人”状态卡片：静态展示，不发请求 */
-export function CapPassed({ className }: { className?: string }) {
-  return (
-    <div className={cn('cap-solved', className)} role="group" aria-label="已通过人机验证">
-      <div className="cap-solved-trigger">
-        <div className="cap-solved-checkbox" aria-hidden="true" />
-        <p className="cap-solved-label">你是真人</p>
-      </div>
-      <a
-        className="cap-solved-credits"
-        href="https://trycap.dev"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Secured by Cap"
-      >
-        Cap
-      </a>
     </div>
   );
 }

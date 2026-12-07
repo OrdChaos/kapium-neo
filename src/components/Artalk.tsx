@@ -12,7 +12,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import rehypeRaw from 'rehype-raw';
-import CapCaptcha, { CapPassed } from '@/components/CapCaptcha';
+import CapCaptcha from '@/components/CapCaptcha';
 import { showToast } from '@/lib/toast';
 import insane from 'insane';
 import { ArtalkClient, artalk, isCaptchaRequired } from '@/lib/artalk/client';
@@ -655,37 +655,32 @@ function CommentForm({
 
         {capEnabled && !isAdmin && active && !locked && (
           <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
-            {capNeeded ? (
-              <>
-                <CapCaptcha
-                  key={capResetKey}
-                  endpoint={cap.endpoint}
-                  keyId={cap.keyId}
-                  onToken={async (token) => {
-                    await verifyCaptcha(artalk, { value: token });
-                    setCapVerified(true);
+            <CapCaptcha
+              key={`${capNeeded ? 'verify' : 'solved'}-${capResetKey}`}
+              endpoint={cap.endpoint}
+              keyId={cap.keyId}
+              solved={!capNeeded}
+              onToken={async (token) => {
+                await verifyCaptcha(artalk, { value: token });
+                setCapVerified(true);
 
-                    const data = pendingCapSubmit.current;
-                    if (!data) return;
-                    pendingCapSubmit.current = null;
-                    try {
-                      const ok = await onSubmit(data);
-                      if (ok) {
-                        setFormData((prev) => ({ ...prev, content: '' }));
-                        setShowPreview(false);
-                      }
-                    } catch {}
-                    await refreshCapStatus();
-                  }}
-                />
-                <p className="text-muted-foreground text-right text-xs">
-                  {capVerified ? '已完成验证，可以发表评论' : '请先完成人机验证'}
-                </p>
-              </>
-            ) : (
-              <div className="w-full max-w-[260px]">
-                <CapPassed />
-              </div>
+                const data = pendingCapSubmit.current;
+                if (!data) return;
+                pendingCapSubmit.current = null;
+                try {
+                  const ok = await onSubmit(data);
+                  if (ok) {
+                    setFormData((prev) => ({ ...prev, content: '' }));
+                    setShowPreview(false);
+                  }
+                } catch {}
+                await refreshCapStatus();
+              }}
+            />
+            {capNeeded && (
+              <p className="text-muted-foreground text-right text-xs">
+                {capVerified ? '已完成验证，可以发表评论' : '请先完成人机验证'}
+              </p>
             )}
           </div>
         )}
