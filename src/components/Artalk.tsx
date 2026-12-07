@@ -351,6 +351,7 @@ function CommentForm({
   loading = false,
   conf,
   captchaState,
+  isAdmin = false,
 }: {
   onSubmit: (data: FormData) => Promise<boolean>;
   onCancel?: () => void;
@@ -359,6 +360,7 @@ function CommentForm({
   loading?: boolean;
   conf: FrontendConf;
   captchaState?: CaptchaState;
+  isAdmin?: boolean;
 }) {
   const locked = !!captchaState;
   const [formData, setFormData] = useState<FormData>({
@@ -370,6 +372,7 @@ function CommentForm({
   // Cap 验证码：提前渲染，验证通过后才允许提交
   const cap = artalkConfig.capCaptcha;
   const capEnabled = isCapConfigured(cap);
+  const needsCaptcha = capEnabled && !isAdmin;
   const [capVerified, setCapVerified] = useState(false);
   const [capResetKey, setCapResetKey] = useState(0);
 
@@ -509,7 +512,7 @@ function CommentForm({
       showToast('请填写昵称、邮箱和评论内容', 2000, 'error');
       return;
     }
-    if (capEnabled && !capVerified) {
+    if (needsCaptcha && !capVerified) {
       showToast('请先完成人机验证', 2000, 'error');
       return;
     }
@@ -523,7 +526,7 @@ function CommentForm({
       setFormData((prev) => ({ ...prev, content: '' }));
       setShowPreview(false);
     }
-    if (capEnabled) {
+    if (needsCaptcha) {
       // 一次提交会消耗一次验证通过状态，下一次评论需要重新验证
       setCapVerified(false);
       setCapResetKey((k) => k + 1);
@@ -603,7 +606,7 @@ function CommentForm({
           </div>
         </div>
 
-        {capEnabled && !locked && (
+        {needsCaptcha && !locked && (
           <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
             <CapCaptcha
               key={capResetKey}
@@ -806,8 +809,8 @@ function CommentForm({
             )}
             <Button
               type="submit"
-              disabled={locked || loading || (capEnabled && !capVerified)}
-              title={locked || (capEnabled && !capVerified) ? '请先完成验证' : undefined}
+              disabled={locked || loading || (needsCaptcha && !capVerified)}
+              title={locked || (needsCaptcha && !capVerified) ? '请先完成验证' : undefined}
             >
               {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
               {conf.sendBtn || '发表评论'}
@@ -829,6 +832,7 @@ function CommentItemComponent({
   loading,
   conf,
   captchaState,
+  isAdmin = false,
 }: {
   comment: NestedComment;
   isReply?: boolean;
@@ -839,6 +843,7 @@ function CommentItemComponent({
   loading: boolean;
   conf: FrontendConf;
   captchaState?: CaptchaState;
+  isAdmin?: boolean;
 }) {
   const ua = parseUa(comment.ua);
   const OSIcon = ua.os ? OS_ICONS[ua.os] : null;
@@ -975,6 +980,7 @@ function CommentItemComponent({
             loading={loading}
             conf={conf}
             captchaState={captchaState?.target === comment.id ? captchaState : null}
+            isAdmin={isAdmin}
           />
         </div>
       </div>
@@ -991,6 +997,7 @@ function ReplySection({
   loading,
   conf,
   captchaState,
+  isAdmin = false,
 }: {
   replies: NestedComment[];
   onReply: (id: number | null) => void;
@@ -1000,6 +1007,7 @@ function ReplySection({
   loading: boolean;
   conf: FrontendConf;
   captchaState?: CaptchaState;
+  isAdmin?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   if (replies.length === 0) return null;
@@ -1022,6 +1030,7 @@ function ReplySection({
           loading={loading}
           conf={conf}
           captchaState={captchaState}
+          isAdmin={isAdmin}
         />
       ))}
       {hiddenReplies.length > 0 && (
@@ -1045,6 +1054,7 @@ function ReplySection({
                   loading={loading}
                   conf={conf}
                   captchaState={captchaState}
+                  isAdmin={isAdmin}
                 />
               ))}
             </div>
@@ -1075,6 +1085,7 @@ export default function CommentSystem({ path }: { path: string }) {
   const [topFormKey, setTopFormKey] = useState(0);
   const [captchaState, setCaptchaState] = useState<CaptchaState>(null);
   const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [adminLoginErr, setAdminLoginErr] = useState('');
   const [adminForm, setAdminForm] = useState({ email: '', password: '' });
   const [adminCaptcha, setAdminCaptcha] = useState<
@@ -1158,6 +1169,7 @@ export default function CommentSystem({ path }: { path: string }) {
       const res = await adminLogin(client, adminForm);
       client.setToken(res.token);
       localStorage.setItem('artalk-admin-token', res.token);
+      setIsAdmin(true);
       setShowAdminLogin(false);
       setAdminLoginErr('');
       setAdminCaptcha(null);
@@ -1187,7 +1199,10 @@ export default function CommentSystem({ path }: { path: string }) {
 
   useEffect(() => {
     const saved = localStorage.getItem('artalk-admin-token');
-    if (saved) client.setToken(saved);
+    if (saved) {
+      client.setToken(saved);
+      setIsAdmin(true);
+    }
   }, [client]);
 
   const closeAdminLogin = () => {
@@ -1420,6 +1435,7 @@ export default function CommentSystem({ path }: { path: string }) {
         loading={submitting}
         conf={conf}
         captchaState={captchaState?.target === 'top' ? captchaState : null}
+        isAdmin={isAdmin}
       />
 
       <div className="mt-6" />
@@ -1451,6 +1467,7 @@ export default function CommentSystem({ path }: { path: string }) {
                 loading={submitting}
                 conf={conf}
                 captchaState={captchaState}
+                isAdmin={isAdmin}
               />
               <ReplySection
                 replies={comment.replies}
@@ -1461,6 +1478,7 @@ export default function CommentSystem({ path }: { path: string }) {
                 loading={submitting}
                 conf={conf}
                 captchaState={captchaState}
+                isAdmin={isAdmin}
               />
               {index < comments.length - 1 && <div className="mb-1" />}
             </div>
