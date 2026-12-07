@@ -20,6 +20,7 @@ export interface CommentItem {
   parentId: number | null;
   createdAt: string;
   isAdmin: boolean;
+  isPinned: boolean;
   status: 'visible' | 'pending' | 'deleted';
   likes: number;
   dislikes: number;
@@ -51,6 +52,7 @@ function mapComment(c: CookedComment): CommentItem {
     parentId: c.rid === 0 ? null : c.rid,
     createdAt: c.date,
     isAdmin: c.badge_name === 'Admin' || c.is_verified,
+    isPinned: Boolean(c.is_pinned),
     status,
     likes: c.vote_up,
     dislikes: c.vote_down,
@@ -83,7 +85,6 @@ export async function fetchComments(
   const result = await commentApi.getComments(client, {
     page_key: pageKey,
     flat_mode: false,
-    sort_by: 'date_desc',
     limit,
     offset,
     name: userName,

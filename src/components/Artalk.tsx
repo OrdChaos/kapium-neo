@@ -4,6 +4,7 @@ import Modal from '@/components/ui/modal';
 import {
   MessageCircle,
   Flag,
+  Pin,
   LoaderCircle,
   FaceSlightlySmiling,
   MapPin,
@@ -71,6 +72,11 @@ function buildCommentTree(flat: CommentItem[]): NestedComment[] {
   for (const root of roots) {
     root.replies.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }
+  roots.sort((a, b) => {
+    if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  });
+
   return roots;
 }
 
@@ -984,6 +990,12 @@ function CommentItemComponent({
               })()
             ) : (
               <span className={cn('font-semibold', isReply && 'text-sm')}>{comment.nickname}</span>
+            )}
+            {comment.isPinned && (
+              <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs">
+                <Pin className="h-3 w-3" aria-hidden="true" />
+                置顶
+              </span>
             )}
             {comment.isAdmin && (
               <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">博主</span>
