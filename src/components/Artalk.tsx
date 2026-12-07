@@ -1026,7 +1026,7 @@ function CommentItemComponent({
             : 'pointer-events-none grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="min-h-0">
+        <div className="min-h-0 overflow-hidden">
           <CommentForm
             key={`reply-${comment.id}-${replyingTo === comment.id}`}
             onSubmit={(data) => onSubmitReply(comment.id, data)}
