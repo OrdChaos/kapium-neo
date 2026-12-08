@@ -16,6 +16,7 @@ import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import rehypeRaw from 'rehype-raw';
 import CapCaptcha from '@/components/CapCaptcha';
+import CapLoadingRing from '@/components/CapLoadingRing';
 import { showToast } from '@/lib/toast';
 import insane from 'insane';
 import { ArtalkClient, artalk, isCaptchaRequired } from '@/lib/artalk/client';
@@ -24,7 +25,12 @@ import type { CommentItem } from '@/lib/artalk/adapter';
 import { fetchComments, postComment } from '@/lib/artalk/adapter';
 import { getConf } from '@/lib/artalk/system';
 import { getUserStatus } from '@/lib/artalk/auth';
-import { getCaptchaStatus, getCaptcha, verifyCaptcha } from '@/lib/artalk/captcha';
+import {
+  getCaptchaStatus,
+  getCaptcha,
+  verifyCaptcha,
+  clearCaptchaStatusCache,
+} from '@/lib/artalk/captcha';
 import { login as adminLogin } from '@/lib/artalk/user';
 import { cn } from '@/lib/utils';
 import { artalkConfig } from '@/config/artalk';
@@ -352,6 +358,42 @@ function parseEmoticonVal(val: string): { text?: string; imgSrc?: string } {
   return { text: val };
 }
 
+function AnimatedHint({ text }: { text: string }) {
+  const [current, setCurrent] = useState(text);
+  const [previous, setPrevious] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (text === current) return;
+    setPrevious(current);
+    setCurrent(text);
+  }, [text, current]);
+
+  useEffect(() => {
+    if (!previous) return;
+    const timer = setTimeout(() => setPrevious(null), 170);
+    return () => clearTimeout(timer);
+  }, [previous]);
+
+  return (
+    <span className="relative block h-4 w-full overflow-hidden text-right text-xs">
+      {previous && (
+        <span
+          key={`hint-out-${previous}`}
+          className="text-muted-foreground absolute inset-0 animate-[hint-out_150ms_ease-out_forwards]"
+        >
+          {previous}
+        </span>
+      )}
+      <span
+        key={`hint-in-${current}`}
+        className="text-muted-foreground absolute inset-0 animate-[hint-in_150ms_ease-out]"
+      >
+        {current}
+      </span>
+    </span>
+  );
+}
+
 function CommentForm({
   onSubmit,
   onCancel,
@@ -387,9 +429,16 @@ function CommentForm({
   const [capNeeded, setCapNeeded] = useState<boolean | null>(null);
   const [capVerified, setCapVerified] = useState(false);
   const [capResetKey, setCapResetKey] = useState(0);
+  const [capWidgetReady, setCapWidgetReady] = useState(false);
+  const [ringDone, setRingDone] = useState(false);
   const pendingCapSubmit = useRef<FormData | null>(null);
   const needsCaptcha = capEnabled && !isAdmin && active && capNeeded === true;
-  const capStatusLoading = capEnabled && !isAdmin && active && capNeeded === null;
+  const capPreparing = capEnabled && !isAdmin && active && !ringDone;
+  const capHint = capPreparing
+    ? '验证码准备中'
+    : capVerified || capNeeded === false
+      ? '已完成验证，可以发表评论'
+      : '请先完成人机验证';
 
   // 挂载时向服务端确认“当前这个访客是否需要验证码”
   useEffect(() => {
@@ -415,11 +464,24 @@ function CommentForm({
     };
   }, [capEnabled, isAdmin, active]);
 
+  // 状态或 Cap 实例变化时，重新开始加载圆环
+  useEffect(() => {
+    setCapWidgetReady(false);
+    setRingDone(false);
+  }, [capResetKey, active]);
+
+  // 加载异常兜底：避免圆环永远卡在 90%
+  useEffect(() => {
+    if (capNeeded === null || capWidgetReady || ringDone) return;
+    const timer = setTimeout(() => setCapWidgetReady(true), 8000);
+    return () => clearTimeout(timer);
+  }, [capNeeded, capWidgetReady, ringDone]);
+
   // 提交后重新询问服务端状态，决定下一条评论是否要显示验证码
   const refreshCapStatus = async () => {
     if (!capEnabled || isAdmin) return;
     try {
-      const res = await getCaptchaStatus(artalk);
+      const res = await getCaptchaStatus(artalk, { force: true });
       setCapNeeded(!res.is_pass);
       setCapVerified(false);
       setCapResetKey((k) => k + 1);
@@ -562,7 +624,7 @@ function CommentForm({
       showToast('请填写昵称、邮箱和评论内容', 2000, 'error');
       return;
     }
-    if (capStatusLoading) {
+    if (capPreparing) {
       showToast('验证码准备中，请稍候', 1500, 'error');
       return;
     }
@@ -672,42 +734,56 @@ function CommentForm({
 
         {capEnabled && !isAdmin && active && !locked && (
           <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
-            {capNeeded === null ? (
-              <div
-                className="border-border bg-muted/30 flex h-[58px] w-full max-w-[260px] animate-pulse items-center justify-center rounded-[14px] border"
-                aria-live="polite"
-              >
-                <span className="text-muted-foreground text-xs">验证码准备中…</span>
-              </div>
-            ) : (
-              <>
-                <CapCaptcha
-                  key={`${capNeeded ? 'verify' : 'solved'}-${capResetKey}`}
-                  endpoint={cap.endpoint}
-                  keyId={cap.keyId}
-                  solved={!capNeeded}
-                  onToken={async (token) => {
-                    await verifyCaptcha(artalk, { value: token });
-                    setCapVerified(true);
+            <div className="relative h-[58px] w-full max-w-[260px]">
+              {capNeeded !== null && (
+                <div
+                  className={cn(
+                    'absolute inset-0 transition-opacity duration-[120ms]',
+                    ringDone ? 'opacity-100' : 'pointer-events-none opacity-0',
+                  )}
+                  inert={!ringDone}
+                >
+                  <CapCaptcha
+                    key={`${capNeeded ? 'verify' : 'solved'}-${capResetKey}`}
+                    endpoint={cap.endpoint}
+                    keyId={cap.keyId}
+                    solved={!capNeeded}
+                    onReady={() => setCapWidgetReady(true)}
+                    onError={() => setCapWidgetReady(true)}
+                    onToken={async (token) => {
+                      await verifyCaptcha(artalk, { value: token });
+                      clearCaptchaStatusCache();
+                      setCapVerified(true);
 
-                    const data = pendingCapSubmit.current;
-                    if (!data) return;
-                    pendingCapSubmit.current = null;
-                    try {
-                      const ok = await onSubmit(data);
-                      if (ok) {
-                        setFormData((prev) => ({ ...prev, content: '' }));
-                        setShowPreview(false);
-                      }
-                    } catch {}
-                    await refreshCapStatus();
-                  }}
+                      const data = pendingCapSubmit.current;
+                      if (!data) return;
+                      pendingCapSubmit.current = null;
+                      try {
+                        const ok = await onSubmit(data);
+                        if (ok) {
+                          setFormData((prev) => ({ ...prev, content: '' }));
+                          setShowPreview(false);
+                        }
+                      } catch {}
+                      await refreshCapStatus();
+                    }}
+                  />
+                </div>
+              )}
+              <div
+                className={cn(
+                  'absolute inset-0 transition-opacity duration-[120ms]',
+                  ringDone ? 'pointer-events-none opacity-0' : 'opacity-100',
+                )}
+              >
+                <CapLoadingRing
+                  key={capResetKey}
+                  ready={capNeeded !== null && capWidgetReady}
+                  onComplete={() => setRingDone(true)}
                 />
-                <p className="text-muted-foreground text-right text-xs">
-                  {capVerified || !capNeeded ? '已完成验证，可以发表评论' : '请先完成人机验证'}
-                </p>
-              </>
-            )}
+              </div>
+            </div>
+            <AnimatedHint text={capHint} />
           </div>
         )}
 
@@ -897,7 +973,7 @@ function CommentForm({
             )}
             <Button
               type="submit"
-              disabled={locked || loading || capStatusLoading || (needsCaptcha && !capVerified)}
+              disabled={locked || loading || capPreparing || (needsCaptcha && !capVerified)}
               title={locked || (needsCaptcha && !capVerified) ? '请先完成验证' : undefined}
             >
               {loading && <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />}
@@ -1077,6 +1153,16 @@ function CommentItemComponent({
               <button
                 type="button"
                 onClick={() => onReply(comment.id === replyingTo ? null : comment.id)}
+                onPointerEnter={() => {
+                  if (isCapConfigured(artalkConfig.capCaptcha)) {
+                    void getCaptchaStatus(artalk).catch(() => {});
+                  }
+                }}
+                onFocus={() => {
+                  if (isCapConfigured(artalkConfig.capCaptcha)) {
+                    void getCaptchaStatus(artalk).catch(() => {});
+                  }
+                }}
                 className="text-muted-foreground hover:text-primary flex items-center gap-1 text-sm transition-colors"
               >
                 <MessageCircle className="h-4 w-4" />
@@ -1421,7 +1507,7 @@ export default function CommentSystem({ path }: { path: string }) {
     if (!isIframeCaptcha && !isAdminIframe) return;
     const interval = setInterval(async () => {
       try {
-        const res = await getCaptchaStatus(client);
+        const res = await getCaptchaStatus(client, { force: true });
         if (res.is_pass) {
           if (isIframeCaptcha && captchaState?.type === 'iframe') {
             captchaState.onVerified();

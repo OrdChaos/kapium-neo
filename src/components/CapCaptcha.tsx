@@ -10,6 +10,10 @@ interface CapCaptchaProps {
   className?: string;
   /** 服务端不要求验证时，直接把 widget 置为“你是真人”状态（不发请求） */
   solved?: boolean;
+  /** widget 已挂载（脚本与元素都就绪） */
+  onReady?: () => void;
+  /** widget 加载失败，调用方可以结束加载动画 */
+  onError?: () => void;
 }
 
 interface CapWidgetElement extends HTMLElement {
@@ -31,9 +35,13 @@ export default function CapCaptcha({
   onToken,
   className,
   solved = false,
+  onReady,
+  onError,
 }: CapCaptchaProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onTokenRef = useRef(onToken);
+  const onReadyRef = useRef(onReady);
+  const onErrorRef = useRef(onError);
   const widgetRef = useRef<CapWidgetElement | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +49,11 @@ export default function CapCaptcha({
   useEffect(() => {
     onTokenRef.current = onToken;
   }, [onToken]);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+    onErrorRef.current = onError;
+  }, [onReady, onError]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -66,6 +79,7 @@ export default function CapCaptcha({
     const handleError = (event: Event) => {
       const detail = (event as CustomEvent<CapErrorDetail>).detail;
       setError(detail?.message || '验证码加载失败，请重试');
+      onErrorRef.current?.();
     };
 
     loadCapWidget(endpoint)
@@ -86,6 +100,7 @@ export default function CapCaptcha({
         containerRef.current.replaceChildren(widget);
         widgetRef.current = widget;
         setReady(true);
+        onReadyRef.current?.();
 
         if (solved) {
           // 没有 api-endpoint，widget 不会去请求 challenge/redeem
@@ -95,7 +110,10 @@ export default function CapCaptcha({
         }
       })
       .catch(() => {
-        if (!cancelled) setError('验证码加载失败，请检查网络');
+        if (!cancelled) {
+          setError('验证码加载失败，请检查网络');
+          onErrorRef.current?.();
+        }
       });
 
     return () => {
