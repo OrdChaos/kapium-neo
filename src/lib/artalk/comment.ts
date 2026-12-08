@@ -4,6 +4,7 @@
  * 覆盖：评论列表查询、创建、详情、更新、删除。
  */
 import type { ArtalkClient } from './client';
+import { getGuestToken } from './guest';
 import type {
   GetCommentsParams,
   CommentListResponse,
@@ -22,13 +23,17 @@ export function getComments(
   params: GetCommentsParams,
 ): Promise<CommentListResponse> {
   const siteName = params.site_name ?? c.siteName;
-  return c.get('/comments', { ...params, site_name: siteName });
+  const guest = c.getToken() ? undefined : getGuestToken(c.server);
+  if (guest) c.setGuestToken(guest);
+  return c.get('/comments', { ...params, site_name: siteName }, { guest: true });
 }
 
 /** 创建新评论 */
 export function createComment(c: ArtalkClient, data: CommentCreateParams): Promise<CookedComment> {
   const siteName = data.site_name || c.siteName;
-  return c.post('/comments', { ...data, site_name: siteName });
+  const guest = c.getToken() ? undefined : getGuestToken(c.server, true);
+  if (guest) c.setGuestToken(guest);
+  return c.post('/comments', { ...data, site_name: siteName }, { guest: true });
 }
 
 /** 获取单条评论详情（含父评论） */

@@ -32,6 +32,7 @@ export class ArtalkClient {
   readonly server: string;
   readonly siteName: string;
   private token: string;
+  private guestToken = '';
 
   constructor(config: Partial<ArtalkConfig> = {}) {
     const merged = { ...defaultConfig, ...config };
@@ -50,6 +51,11 @@ export class ArtalkClient {
     return this.token;
   }
 
+  /** 设置匿名访客凭证（仅无 token 时用于评论接口） */
+  setGuestToken(token: string): void {
+    this.guestToken = token;
+  }
+
   /** 构造完整 API URL */
   url(path: string, params?: Record<string, unknown>): string {
     const urlObj = new URL(`${this.server}/api/v2${path}`);
@@ -64,27 +70,32 @@ export class ArtalkClient {
   }
 
   /** 构造请求头 */
-  private headers(contentType?: string): HeadersInit {
+  private headers(contentType?: string, guest = false): HeadersInit {
     const h: Record<string, string> = {};
     if (contentType) h['Content-Type'] = contentType;
     if (this.token) h['Authorization'] = `Bearer ${this.token}`;
+    else if (guest && this.guestToken) h['X-Artalk-Guest'] = this.guestToken;
     return h;
   }
 
   /** 发送 GET 请求 */
-  async get<T>(path: string, params?: Record<string, unknown>): Promise<T> {
+  async get<T>(
+    path: string,
+    params?: Record<string, unknown>,
+    options: { guest?: boolean } = {},
+  ): Promise<T> {
     const res = await fetch(this.url(path, params), {
       method: 'GET',
-      headers: this.headers(),
+      headers: this.headers(undefined, options.guest),
     });
     return this.handleResponse<T>(res);
   }
 
   /** 发送 POST 请求 */
-  async post<T>(path: string, body?: unknown): Promise<T> {
+  async post<T>(path: string, body?: unknown, options: { guest?: boolean } = {}): Promise<T> {
     const res = await fetch(this.url(path), {
       method: 'POST',
-      headers: this.headers('application/json'),
+      headers: this.headers('application/json', options.guest),
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     return this.handleResponse<T>(res);

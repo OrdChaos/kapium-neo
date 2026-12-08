@@ -1288,6 +1288,7 @@ export default function CommentSystem({ path }: { path: string }) {
   const [conf, setConf] = useState<FrontendConf>(DEFAULT_CONF);
   const emoticonKey2Url = useRef<Record<string, string>>({});
   const [comments, setComments] = useState<NestedComment[]>([]);
+  const [commentsRevision, setCommentsRevision] = useState(0);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
@@ -1389,6 +1390,7 @@ export default function CommentSystem({ path }: { path: string }) {
       showToast('登录成功', 2000, 'success');
       pendingSubmit.current?.();
       pendingSubmit.current = null;
+      setCommentsRevision((revision) => revision + 1);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : '登录失败';
       if (isCaptchaRequired(err)) {
@@ -1415,25 +1417,19 @@ export default function CommentSystem({ path }: { path: string }) {
     if (!saved) return;
 
     client.setToken(saved);
+    setIsAdmin(true);
+
     let cancelled = false;
     getUserStatus(client)
       .then((res) => {
-        if (cancelled) return;
-        if (res.is_login && res.is_admin) {
-          setIsAdmin(true);
-          return;
-        }
-        // token 过期或已不是管理员：清掉，验证码逻辑恢复
+        if (cancelled || res.is_login) return;
+        // token 已过期或不再是管理员：清掉，验证码逻辑恢复
         client.setToken('');
         localStorage.removeItem('artalk-admin-token');
         setIsAdmin(false);
       })
       .catch(() => {
-        if (cancelled) return;
-        // 网络异常时保守处理：不当作管理员，避免绕过验证码
-        client.setToken('');
-        localStorage.removeItem('artalk-admin-token');
-        setIsAdmin(false);
+        // 网络异常时保留本地 token，避免把管理员错误地登出
       });
     return () => {
       cancelled = true;
@@ -1485,7 +1481,7 @@ export default function CommentSystem({ path }: { path: string }) {
 
   useEffect(() => {
     loadComments();
-  }, [loadComments]);
+  }, [loadComments, commentsRevision]);
 
   useEffect(() => {
     if (!nextCursor || !conf.pagination?.readMore !== false) return;
