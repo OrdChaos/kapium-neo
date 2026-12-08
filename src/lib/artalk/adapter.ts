@@ -51,7 +51,7 @@ function mapComment(c: CookedComment): CommentItem {
     content: c.content,
     parentId: c.rid === 0 ? null : c.rid,
     createdAt: c.date,
-    isAdmin: c.badge_name === 'Admin' || c.is_verified,
+    isAdmin: Boolean(c.is_admin) || c.badge_name === 'Admin' || c.is_verified,
     isPinned: Boolean(c.is_pinned),
     status,
     likes: c.vote_up,

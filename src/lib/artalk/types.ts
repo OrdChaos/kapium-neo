@@ -85,6 +85,8 @@ export interface CookedComment {
   email_encrypted: string;
   id: number;
   ip_region: string;
+  /** Artalk 本身没有该字段；新后端可直接返回明确的博主标记 */
+  is_admin?: boolean;
   is_allow_reply: boolean;
   is_collapsed: boolean;
   is_pending: boolean;

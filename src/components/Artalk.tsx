@@ -19,7 +19,7 @@ import CapCaptcha from '@/components/CapCaptcha';
 import CapLoadingRing from '@/components/CapLoadingRing';
 import { showToast } from '@/lib/toast';
 import insane from 'insane';
-import { ArtalkClient, artalk, isCaptchaRequired } from '@/lib/artalk/client';
+import { ArtalkClient, artalk, isAdminRequired, isCaptchaRequired } from '@/lib/artalk/client';
 import { isCapConfigured } from '@/lib/artalk/cap';
 import type { CommentItem } from '@/lib/artalk/adapter';
 import { fetchComments, postComment } from '@/lib/artalk/adapter';
@@ -1096,14 +1096,14 @@ function CommentItemComponent({
             {comment.isAdmin && (
               <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">博主</span>
             )}
-            <span className="text-muted-foreground relative top-[1px] text-xs">
-              {formatTime(comment.createdAt)}
-            </span>
             {comment.status === 'pending' && (
               <span className="rounded bg-yellow-500/10 px-2 py-0.5 text-xs text-yellow-600 dark:text-yellow-500">
                 审核中
               </span>
             )}
+            <span className="text-muted-foreground relative top-[1px] text-xs">
+              {formatTime(comment.createdAt)}
+            </span>
           </div>
 
           <div
@@ -1608,7 +1608,7 @@ export default function CommentSystem({ path }: { path: string }) {
           await setupCaptcha('top');
           return false;
         }
-        if (msg.includes('管理员') || msg.includes('admin')) {
+        if (isAdminRequired(err)) {
           pendingSubmit.current = doSubmit;
           setSubmitting(false);
           setShowAdminLogin(true);
@@ -1654,7 +1654,7 @@ export default function CommentSystem({ path }: { path: string }) {
           await setupCaptcha(parentId);
           return false;
         }
-        if (msg.includes('管理员') || msg.includes('admin')) {
+        if (isAdminRequired(err)) {
           pendingSubmit.current = doSubmit;
           setSubmitting(false);
           setShowAdminLogin(true);

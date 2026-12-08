@@ -20,6 +20,14 @@ export class ArtalkApiError extends Error {
   }
 }
 
+/** 判断错误是否由“需要管理员登录”引起（优先看 403 + need_login） */
+export function isAdminRequired(error: unknown): boolean {
+  const err = error as Partial<ArtalkApiError> | null | undefined;
+  if (!err) return false;
+  if (err.status === 403 && err.data?.need_login === true) return true;
+  return /管理员|admin/i.test(err.message ?? '');
+}
+
 /** 判断错误是否由“需要验证码”引起（优先看 403 + need_captcha，其次兼容消息文案） */
 export function isCaptchaRequired(error: unknown): boolean {
   const err = error as Partial<ArtalkApiError> | null | undefined;
