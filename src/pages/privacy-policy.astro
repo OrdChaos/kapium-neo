@@ -33,7 +33,8 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
         <h3>本地存储</h3>
         <p>
           为记住主题偏好、搜索历史和评论表单中的昵称/邮箱/网站，我们使用浏览器
-          localStorage；不使用第三方广告 Cookie。
+          localStorage。评论系统还会在本地保存匿名访客凭证（用于显示自己的审核中评论）和管理员登录令牌（仅管理员登录后），二者分别通过
+          X-Artalk-Guest 和 Authorization 请求头发送给评论后端；不使用第三方广告 Cookie。
         </p>
 
         <h2>2. 信息使用</h2>
