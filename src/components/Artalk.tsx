@@ -470,13 +470,6 @@ function CommentForm({
     setRingDone(false);
   }, [capResetKey, active]);
 
-  // 加载异常兜底：避免圆环永远卡在 90%
-  useEffect(() => {
-    if (capNeeded === null || capWidgetReady || ringDone) return;
-    const timer = setTimeout(() => setCapWidgetReady(true), 8000);
-    return () => clearTimeout(timer);
-  }, [capNeeded, capWidgetReady, ringDone]);
-
   // 提交后重新询问服务端状态，决定下一条评论是否要显示验证码
   const refreshCapStatus = async () => {
     if (!capEnabled || isAdmin) return;
