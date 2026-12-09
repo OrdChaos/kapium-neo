@@ -375,7 +375,7 @@ function AnimatedHint({ text }: { text: string }) {
   }, [previous]);
 
   return (
-    <span className="relative block h-4 w-full overflow-hidden text-left text-xs">
+    <span className="relative block h-4 w-full overflow-hidden text-right text-xs">
       {previous && (
         <span
           key={`hint-out-${previous}`}
@@ -916,9 +916,9 @@ function CommentForm({
           </div>
         )}
 
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mt-3 flex flex-col items-end gap-3">
           {capEnabled && !isAdmin && active && !locked && (
-            <div className="flex w-full max-w-[260px] flex-col items-start gap-1">
+            <div className="flex w-full max-w-[260px] flex-col items-end gap-1">
               <div className="relative h-[58px] w-full max-w-[260px]">
                 {capNeeded !== null && (
                   <div
@@ -972,7 +972,7 @@ function CommentForm({
             </div>
           )}
 
-          <div className="ml-auto flex gap-2">
+          <div className="flex gap-2">
             {onCancel && (
               <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>
                 取消
