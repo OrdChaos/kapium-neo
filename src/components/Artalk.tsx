@@ -703,6 +703,97 @@ function CommentForm({
             disabled={locked || loading}
             required
           />
+          <div className="mt-1 flex items-center">
+            <div className="relative">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                ref={emoticonBtnRef}
+                onClick={() => {
+                  if (!locked) setShowEmoticons(!showEmoticons);
+                }}
+                disabled={locked || loading}
+                className={showEmoticons ? 'text-primary' : ''}
+              >
+                <FaceSlightlySmiling className="h-5 w-5" />
+              </Button>
+
+              {}
+              <div
+                ref={pickerRef}
+                className={cn(
+                  'bg-popover border-border absolute bottom-full left-0 z-50 mb-2 flex w-80 origin-bottom-left flex-col overflow-hidden rounded-xl border text-sm shadow-xl transition-all duration-200 ease-out select-none',
+                  showEmoticons && emoticonGroups.length > 0
+                    ? 'scale-100 opacity-100'
+                    : 'pointer-events-none invisible scale-95 opacity-0',
+                )}
+              >
+                <nav className="border-border bg-background flex [scrollbar-width:none] items-center overflow-x-auto border-b px-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                  {emoticonGroups.map((g) => (
+                    <button
+                      key={g.name}
+                      type="button"
+                      onClick={() => setActiveEmoticonTab(g.name)}
+                      className={cn(
+                        'relative flex-shrink-0 px-3 py-2 text-xs font-medium transition-colors',
+                        activeEmoticonTab === g.name
+                          ? 'text-primary'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {g.name}
+                      <span
+                        className={cn(
+                          'bg-primary absolute right-0 bottom-0 left-0 h-0.5 rounded-full transition-opacity duration-200',
+                          activeEmoticonTab === g.name ? 'opacity-100' : 'opacity-0',
+                        )}
+                      />
+                    </button>
+                  ))}
+                </nav>
+                <div className="bg-background/50 h-52 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] overflow-y-auto p-2">
+                  {activeGroup && (
+                    <div
+                      key={activeEmoticonTab}
+                      className="grid animate-[fade-in_150ms_ease-out] grid-cols-8 gap-1"
+                    >
+                      {activeGroup.items.map((item) => {
+                        const { text, imgSrc } = parseEmoticonVal(item.val);
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              insertEmoticon(item);
+                              setShowEmoticons(false);
+                            }}
+                            title={item.key}
+                            className="hover:bg-accent flex aspect-square items-center justify-center rounded-md transition-colors active:scale-90"
+                          >
+                            {imgSrc ? (
+                              <img
+                                src={imgSrc}
+                                alt={item.key}
+                                loading="lazy"
+                                className="h-7 w-7 object-contain"
+                              />
+                            ) : (
+                              <span className="text-xs leading-none">{text}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <div className="text-muted-foreground bg-muted/10 border-border/50 flex justify-between border-t px-3 py-1 text-[10px] tracking-tighter uppercase">
+                  <span>{activeEmoticonTab}</span>
+                  <span>{activeGroup?.items.length ?? 0}</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div
@@ -857,97 +948,7 @@ function CommentForm({
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <div className="relative">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              ref={emoticonBtnRef}
-              onClick={() => {
-                if (!locked) setShowEmoticons(!showEmoticons);
-              }}
-              disabled={locked || loading}
-              className={showEmoticons ? 'text-primary' : ''}
-            >
-              <FaceSlightlySmiling className="h-5 w-5" />
-            </Button>
-
-            {}
-            <div
-              ref={pickerRef}
-              className={cn(
-                'bg-popover border-border absolute bottom-full left-0 z-50 mb-2 flex w-80 origin-bottom-left flex-col overflow-hidden rounded-xl border text-sm shadow-xl transition-all duration-200 ease-out select-none',
-                showEmoticons && emoticonGroups.length > 0
-                  ? 'scale-100 opacity-100'
-                  : 'pointer-events-none invisible scale-95 opacity-0',
-              )}
-            >
-              <nav className="border-border bg-background flex [scrollbar-width:none] items-center overflow-x-auto border-b px-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                {emoticonGroups.map((g) => (
-                  <button
-                    key={g.name}
-                    type="button"
-                    onClick={() => setActiveEmoticonTab(g.name)}
-                    className={cn(
-                      'relative flex-shrink-0 px-3 py-2 text-xs font-medium transition-colors',
-                      activeEmoticonTab === g.name
-                        ? 'text-primary'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {g.name}
-                    <span
-                      className={cn(
-                        'bg-primary absolute right-0 bottom-0 left-0 h-0.5 rounded-full transition-opacity duration-200',
-                        activeEmoticonTab === g.name ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
-                  </button>
-                ))}
-              </nav>
-              <div className="bg-background/50 h-52 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] overflow-y-auto p-2">
-                {activeGroup && (
-                  <div
-                    key={activeEmoticonTab}
-                    className="grid animate-[fade-in_150ms_ease-out] grid-cols-8 gap-1"
-                  >
-                    {activeGroup.items.map((item) => {
-                      const { text, imgSrc } = parseEmoticonVal(item.val);
-                      return (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => {
-                            insertEmoticon(item);
-                            setShowEmoticons(false);
-                          }}
-                          title={item.key}
-                          className="hover:bg-accent flex aspect-square items-center justify-center rounded-md transition-colors active:scale-90"
-                        >
-                          {imgSrc ? (
-                            <img
-                              src={imgSrc}
-                              alt={item.key}
-                              loading="lazy"
-                              className="h-7 w-7 object-contain"
-                            />
-                          ) : (
-                            <span className="text-xs leading-none">{text}</span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-              <div className="text-muted-foreground bg-muted/10 border-border/50 flex justify-between border-t px-3 py-1 text-[10px] tracking-tighter uppercase">
-                <span>{activeEmoticonTab}</span>
-                <span>{activeGroup?.items.length ?? 0}</span>
-              </div>
-            </div>
-          </div>
-
+        <div className="flex items-center justify-end">
           <div className="flex gap-2">
             {onCancel && (
               <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>
