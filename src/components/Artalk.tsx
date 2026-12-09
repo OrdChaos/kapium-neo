@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import Modal from '@/components/ui/modal';
 import {
@@ -375,7 +375,7 @@ function AnimatedHint({ text }: { text: string }) {
   }, [previous]);
 
   return (
-    <span className="relative block h-4 w-full overflow-hidden text-right text-xs">
+    <span className="relative block h-4 w-full overflow-hidden text-left text-xs">
       {previous && (
         <span
           key={`hint-out-${previous}`}
@@ -506,6 +506,7 @@ function CommentForm({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const emoticonBtnRef = useRef<HTMLButtonElement>(null);
+  const emoticonPickerId = useId();
 
   useEffect(() => {
     if (!showEmoticons) return;
@@ -522,6 +523,17 @@ function CommentForm({
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
+  }, [showEmoticons]);
+
+  useEffect(() => {
+    if (!showEmoticons) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setShowEmoticons(false);
+      emoticonBtnRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
   }, [showEmoticons]);
 
   const url = conf.emoticons ?? DEFAULT_CONF.emoticons!;
@@ -689,10 +701,10 @@ function CommentForm({
           />
         </div>
 
-        <div>
+        <div className="relative">
           <textarea
             ref={textareaRef}
-            className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full rounded-md border px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full resize-none rounded-md border px-3 py-2 pr-12 pb-10 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             placeholder={(conf.placeholder || '写下你的评论... 支持 Markdown 语法 *').replace(
               /<br\s*\/?>/gi,
               '\n',
@@ -703,7 +715,7 @@ function CommentForm({
             disabled={locked || loading}
             required
           />
-          <div className="mt-1 flex items-center">
+          <div className="absolute right-2 bottom-2 z-10 flex items-center">
             <div className="relative">
               <Button
                 type="button"
@@ -714,7 +726,15 @@ function CommentForm({
                   if (!locked) setShowEmoticons(!showEmoticons);
                 }}
                 disabled={locked || loading}
-                className={showEmoticons ? 'text-primary' : ''}
+                aria-label="插入表情"
+                aria-haspopup="dialog"
+                aria-expanded={showEmoticons}
+                aria-controls={emoticonPickerId}
+                title="表情"
+                className={cn(
+                  'text-muted-foreground hover:text-foreground',
+                  showEmoticons && 'text-primary',
+                )}
               >
                 <FaceSlightlySmiling className="h-5 w-5" />
               </Button>
@@ -722,8 +742,11 @@ function CommentForm({
               {}
               <div
                 ref={pickerRef}
+                id={emoticonPickerId}
+                role="dialog"
+                aria-label="表情选择"
                 className={cn(
-                  'bg-popover border-border absolute bottom-full left-0 z-50 mb-2 flex w-80 origin-bottom-left flex-col overflow-hidden rounded-xl border text-sm shadow-xl transition-all duration-200 ease-out select-none',
+                  'bg-popover border-border absolute right-0 bottom-full z-50 mb-2 flex w-80 max-w-[calc(100vw-2rem)] origin-bottom-right flex-col overflow-hidden rounded-xl border text-sm shadow-xl transition-all duration-200 ease-out select-none',
                   showEmoticons && emoticonGroups.length > 0
                     ? 'scale-100 opacity-100'
                     : 'pointer-events-none invisible scale-95 opacity-0',
@@ -816,61 +839,6 @@ function CommentForm({
           </div>
         </div>
 
-        {capEnabled && !isAdmin && active && !locked && (
-          <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
-            <div className="relative h-[58px] w-full max-w-[260px]">
-              {capNeeded !== null && (
-                <div
-                  className={cn(
-                    'absolute inset-0 transition-opacity duration-[120ms]',
-                    ringDone ? 'opacity-100' : 'pointer-events-none opacity-0',
-                  )}
-                  inert={!ringDone}
-                >
-                  <CapCaptcha
-                    key={`${capNeeded ? 'verify' : 'solved'}-${capResetKey}`}
-                    endpoint={cap.endpoint}
-                    keyId={cap.keyId}
-                    solved={!capNeeded}
-                    onReady={() => setCapWidgetReady(true)}
-                    onError={() => setCapWidgetReady(true)}
-                    onToken={async (token) => {
-                      await verifyCaptcha(artalk, { value: token });
-                      clearCaptchaStatusCache();
-                      setCapVerified(true);
-
-                      const data = pendingCapSubmit.current;
-                      if (!data) return;
-                      pendingCapSubmit.current = null;
-                      try {
-                        const ok = await onSubmit(data);
-                        if (ok) {
-                          setFormData((prev) => ({ ...prev, content: '' }));
-                          setShowPreview(false);
-                        }
-                      } catch {}
-                      await refreshCapStatus();
-                    }}
-                  />
-                </div>
-              )}
-              <div
-                className={cn(
-                  'absolute inset-0 transition-opacity duration-[120ms]',
-                  ringDone ? 'pointer-events-none opacity-0' : 'opacity-100',
-                )}
-              >
-                <CapLoadingRing
-                  key={capResetKey}
-                  ready={capNeeded !== null && capWidgetReady}
-                  onComplete={() => setRingDone(true)}
-                />
-              </div>
-            </div>
-            <AnimatedHint text={capHint} />
-          </div>
-        )}
-
         {!capEnabled && captchaState && (
           <div className="mt-3 mb-2 flex w-full flex-col items-end gap-1">
             {captchaState.type === 'iframe' ? (
@@ -948,8 +916,63 @@ function CommentForm({
           </div>
         )}
 
-        <div className="flex items-center justify-end">
-          <div className="flex gap-2">
+        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          {capEnabled && !isAdmin && active && !locked && (
+            <div className="flex w-full max-w-[260px] flex-col items-start gap-1">
+              <div className="relative h-[58px] w-full max-w-[260px]">
+                {capNeeded !== null && (
+                  <div
+                    className={cn(
+                      'absolute inset-0 transition-opacity duration-[120ms]',
+                      ringDone ? 'opacity-100' : 'pointer-events-none opacity-0',
+                    )}
+                    inert={!ringDone}
+                  >
+                    <CapCaptcha
+                      key={`${capNeeded ? 'verify' : 'solved'}-${capResetKey}`}
+                      endpoint={cap.endpoint}
+                      keyId={cap.keyId}
+                      solved={!capNeeded}
+                      onReady={() => setCapWidgetReady(true)}
+                      onError={() => setCapWidgetReady(true)}
+                      onToken={async (token) => {
+                        await verifyCaptcha(artalk, { value: token });
+                        clearCaptchaStatusCache();
+                        setCapVerified(true);
+
+                        const data = pendingCapSubmit.current;
+                        if (!data) return;
+                        pendingCapSubmit.current = null;
+                        try {
+                          const ok = await onSubmit(data);
+                          if (ok) {
+                            setFormData((prev) => ({ ...prev, content: '' }));
+                            setShowPreview(false);
+                          }
+                        } catch {}
+                        await refreshCapStatus();
+                      }}
+                    />
+                  </div>
+                )}
+                <div
+                  className={cn(
+                    'absolute inset-0 transition-opacity duration-[120ms]',
+                    ringDone ? 'pointer-events-none opacity-0' : 'opacity-100',
+                  )}
+                >
+                  <CapLoadingRing
+                    key={capResetKey}
+                    ready={capNeeded !== null && capWidgetReady}
+                    onComplete={() => setRingDone(true)}
+                  />
+                </div>
+              </div>
+              <AnimatedHint text={capHint} />
+            </div>
+          )}
+
+          <div className="ml-auto flex gap-2">
             {onCancel && (
               <Button type="button" variant="outline" onClick={onCancel} disabled={loading}>
                 取消
