@@ -593,7 +593,7 @@ function RformCommentForm({
         <div className="relative">
           <textarea
             ref={textareaRef}
-            className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full resize-none rounded-md border px-3 py-2 pr-12 pb-10 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full resize-none rounded-md border px-3 py-2 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             placeholder={conf.placeholder ?? ''}
             value={formData.content}
             onChange={(e) => {
@@ -610,112 +610,114 @@ function RformCommentForm({
             disabled={locked}
             required
           />
-          <span
-            className={cn(
-              'pointer-events-none absolute bottom-2 left-3 z-10 text-xs tabular-nums',
-              atLimit
-                ? 'text-destructive'
-                : nearLimit
-                  ? 'text-yellow-600 dark:text-yellow-500'
-                  : 'text-muted-foreground',
-            )}
-            aria-live="polite"
-          >
-            {contentLength} / {maxContentLength}
-          </span>
-          <div className="absolute right-2 bottom-2 z-10 flex items-center">
-            <div className="relative">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                ref={emoticonBtnRef}
-                onClick={() => {
-                  if (!locked) setShowEmoticons(!showEmoticons);
-                }}
-                disabled={locked}
-                aria-label="插入表情"
-                aria-haspopup="dialog"
-                aria-expanded={showEmoticons}
-                aria-controls={emoticonPickerId}
-                title="表情"
-                className={cn(
-                  'text-muted-foreground hover:text-foreground',
-                  showEmoticons && 'text-primary',
-                )}
-              >
-                <FaceSlightlySmiling className="h-5 w-5" />
-              </Button>
-
-              <div
-                ref={pickerRef}
-                id={emoticonPickerId}
-                role="dialog"
-                aria-label="表情选择"
-                className={cn(
-                  'bg-popover border-border absolute right-0 bottom-full z-50 mb-2 flex w-80 max-w-[calc(100vw-2rem)] origin-bottom-right flex-col overflow-hidden rounded-xl border text-sm shadow-xl transition-all duration-200 ease-out select-none',
-                  showEmoticons && emoticonGroups.length > 0
-                    ? 'scale-100 opacity-100'
-                    : 'pointer-events-none invisible scale-95 opacity-0',
-                )}
-              >
-                <nav className="border-border bg-background flex [scrollbar-width:none] items-center overflow-x-auto border-b px-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-                  {emoticonGroups.map((group) => (
-                    <button
-                      key={group.name}
-                      type="button"
-                      onClick={() => setActiveEmoticonTab(group.name)}
-                      className={cn(
-                        'relative flex-shrink-0 px-3 py-2 text-xs font-medium transition-colors',
-                        activeEmoticonTab === group.name
-                          ? 'text-primary'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {group.name}
-                      <span
-                        className={cn(
-                          'bg-primary absolute right-0 bottom-0 left-0 h-0.5 rounded-full transition-opacity duration-200',
-                          activeEmoticonTab === group.name ? 'opacity-100' : 'opacity-0',
-                        )}
-                      />
-                    </button>
-                  ))}
-                </nav>
-                <div className="bg-background/50 h-52 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] overflow-y-auto p-2">
-                  {activeGroup && (
-                    <div
-                      key={activeGroup.name}
-                      className="grid animate-[fade-in_150ms_ease-out] grid-cols-8 gap-1"
-                    >
-                      {activeGroup.items.map((item) => (
-                        <button
-                          key={item.key}
-                          type="button"
-                          onClick={() => {
-                            insertEmoticon(item.key);
-                            setShowEmoticons(false);
-                          }}
-                          title={item.key}
-                          className="hover:bg-accent flex aspect-square items-center justify-center rounded-md transition-colors active:scale-90"
-                        >
-                          <img
-                            src={item.value}
-                            alt={item.key}
-                            loading="lazy"
-                            className="h-7 w-7 object-contain"
-                          />
-                        </button>
-                      ))}
-                    </div>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="flex items-center">
+              <div className="relative">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  ref={emoticonBtnRef}
+                  onClick={() => {
+                    if (!locked) setShowEmoticons(!showEmoticons);
+                  }}
+                  disabled={locked}
+                  aria-label="插入表情"
+                  aria-haspopup="dialog"
+                  aria-expanded={showEmoticons}
+                  aria-controls={emoticonPickerId}
+                  title="表情"
+                  className={cn(
+                    'text-muted-foreground hover:text-foreground',
+                    showEmoticons && 'text-primary',
                   )}
-                </div>
-                <div className="text-muted-foreground bg-muted/10 border-border/50 flex justify-between border-t px-3 py-1 text-[10px] tracking-tighter uppercase">
-                  <span>{activeGroup?.name ?? ''}</span>
-                  <span>{activeGroup?.items.length ?? 0}</span>
+                >
+                  <FaceSlightlySmiling className="h-5 w-5" />
+                </Button>
+
+                <div
+                  ref={pickerRef}
+                  id={emoticonPickerId}
+                  role="dialog"
+                  aria-label="表情选择"
+                  className={cn(
+                    'bg-popover border-border absolute right-0 bottom-full z-50 mb-2 flex w-80 max-w-[calc(100vw-2rem)] origin-bottom-right flex-col overflow-hidden rounded-xl border text-sm shadow-xl transition-all duration-200 ease-out select-none',
+                    showEmoticons && emoticonGroups.length > 0
+                      ? 'scale-100 opacity-100'
+                      : 'pointer-events-none invisible scale-95 opacity-0',
+                  )}
+                >
+                  <nav className="border-border bg-background flex [scrollbar-width:none] items-center overflow-x-auto border-b px-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                    {emoticonGroups.map((group) => (
+                      <button
+                        key={group.name}
+                        type="button"
+                        onClick={() => setActiveEmoticonTab(group.name)}
+                        className={cn(
+                          'relative flex-shrink-0 px-3 py-2 text-xs font-medium transition-colors',
+                          activeEmoticonTab === group.name
+                            ? 'text-primary'
+                            : 'text-muted-foreground hover:text-foreground',
+                        )}
+                      >
+                        {group.name}
+                        <span
+                          className={cn(
+                            'bg-primary absolute right-0 bottom-0 left-0 h-0.5 rounded-full transition-opacity duration-200',
+                            activeEmoticonTab === group.name ? 'opacity-100' : 'opacity-0',
+                          )}
+                        />
+                      </button>
+                    ))}
+                  </nav>
+                  <div className="bg-background/50 h-52 [scrollbar-width:thin] [scrollbar-color:var(--border)_transparent] overflow-y-auto p-2">
+                    {activeGroup && (
+                      <div
+                        key={activeGroup.name}
+                        className="grid animate-[fade-in_150ms_ease-out] grid-cols-8 gap-1"
+                      >
+                        {activeGroup.items.map((item) => (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              insertEmoticon(item.key);
+                              setShowEmoticons(false);
+                            }}
+                            title={item.key}
+                            className="hover:bg-accent flex aspect-square items-center justify-center rounded-md transition-colors active:scale-90"
+                          >
+                            <img
+                              src={item.value}
+                              alt={item.key}
+                              loading="lazy"
+                              className="h-7 w-7 object-contain"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-muted-foreground bg-muted/10 border-border/50 flex justify-between border-t px-3 py-1 text-[10px] tracking-tighter uppercase">
+                    <span>{activeGroup?.name ?? ''}</span>
+                    <span>{activeGroup?.items.length ?? 0}</span>
+                  </div>
                 </div>
               </div>
             </div>
+            <span
+              className={cn(
+                'text-xs tabular-nums',
+                atLimit
+                  ? 'text-destructive'
+                  : nearLimit
+                    ? 'text-yellow-600 dark:text-yellow-500'
+                    : 'text-muted-foreground',
+              )}
+              aria-live="polite"
+            >
+              {contentLength} / {maxContentLength}
+            </span>
           </div>
         </div>
 
