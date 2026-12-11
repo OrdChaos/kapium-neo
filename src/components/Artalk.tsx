@@ -1036,6 +1036,7 @@ function CommentItemComponent({
       nickname: comment.nickname,
       content: comment.content,
       pageUrl: location.origin + location.pathname,
+      anchorPrefix: 'atk-comment-',
     });
     window.dispatchEvent(new CustomEvent('open-comment-report', { detail }));
   };

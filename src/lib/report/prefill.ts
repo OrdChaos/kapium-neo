@@ -12,7 +12,7 @@ export interface ReportPrefillSource {
   nickname: string;
   content: string;
   pageUrl: string;
-  /** 评论卡片的 DOM id 前缀，默认 atk-comment- */
+  /** 评论卡片的 DOM id 前缀，默认 comment- */
   anchorPrefix?: string;
 }
 
@@ -34,7 +34,7 @@ export function buildReportPrefill(source: ReportPrefillSource): ReportPrefill {
     .replace(/\s+/g, ' ')
     .trim();
 
-  const anchorPrefix = source.anchorPrefix ?? 'atk-comment-';
+  const anchorPrefix = source.anchorPrefix ?? 'comment-';
   const commentRef = (
     '评论 ID：' +
     source.id +
