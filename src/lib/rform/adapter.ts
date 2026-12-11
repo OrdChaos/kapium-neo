@@ -19,7 +19,7 @@ export interface RformCommentItem {
   createdAt: string;
   isAdmin: boolean;
   isPinned: boolean;
-  status: 'visible' | 'pending' | 'deleted';
+  status: 'visible' | 'pending' | 'rejected' | 'archived';
   likes: number;
   dislikes: number;
   userVote: 1 | -1 | 0;
@@ -62,7 +62,8 @@ function asBoolean(value: unknown): boolean {
 function mapStatus(status: string): Pick<RformCommentItem, 'status' | 'isPinned'> {
   if (status === 'pinned') return { status: 'visible', isPinned: true };
   if (status === 'new') return { status: 'pending', isPinned: false };
-  if (status === 'rejected' || status === 'archived') return { status: 'deleted', isPinned: false };
+  if (status === 'rejected') return { status: 'rejected', isPinned: false };
+  if (status === 'archived') return { status: 'archived', isPinned: false };
   return { status: 'visible', isPinned: false };
 }
 

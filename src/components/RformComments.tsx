@@ -848,19 +848,26 @@ function CommentItemComponent({
                 {comment.nickname}
               </span>
             )}
-            {comment.isPinned && (
+            {comment.isPinned ? (
               <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs">
                 <Pin className="h-3 w-3" aria-hidden="true" />
                 置顶
               </span>
-            )}
-            {comment.isAdmin && (
-              <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">博主</span>
-            )}
-            {comment.status === 'pending' && (
+            ) : comment.status === 'pending' ? (
               <span className="rounded bg-yellow-500/10 px-2 py-0.5 text-xs text-yellow-600 dark:text-yellow-500">
                 审核中
               </span>
+            ) : comment.status === 'rejected' ? (
+              <span className="bg-destructive/10 text-destructive rounded px-2 py-0.5 text-xs">
+                已拒绝
+              </span>
+            ) : comment.status === 'archived' ? (
+              <span className="rounded bg-zinc-500/10 px-2 py-0.5 text-xs text-zinc-600 dark:text-zinc-400">
+                已归档
+              </span>
+            ) : null}
+            {comment.isAdmin && (
+              <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs">博主</span>
             )}
             <span className="text-muted-foreground relative top-[1px] text-xs">
               {formatTime(comment.createdAt)}
