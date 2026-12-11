@@ -111,13 +111,15 @@ async function findGroup(): Promise<RformGroup> {
     groups?: RformGroup[];
     error?: string;
   };
-  if (!res.ok || !data.ok) {
+  // rform 的 admin form-groups 列表是 200 + { groups, pagination }，
+  // 没有 { ok: true } 外壳；不要用 data.ok 判断。
+  if (!res.ok || !Array.isArray(data.groups)) {
     throw new Error(
       `读取表单组失败：${data.error || res.status}。请确认 API Key 具有 admin:groups:read scope。`,
     );
   }
 
-  const group = data.groups?.find((item) => item.slug === groupSlug);
+  const group = data.groups.find((item) => item.slug === groupSlug);
   if (!group) throw new Error(`找不到表单组：${groupSlug}`);
   return group;
 }
