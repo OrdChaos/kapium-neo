@@ -364,6 +364,8 @@ function AnimatedHint({ text }: { text: string }) {
   );
 }
 
+const DEFAULT_CONTENT_MAX_LENGTH = 2000;
+
 interface CommentFormData {
   nickname: string;
   email: string;
@@ -383,6 +385,7 @@ function RformCommentForm({
   emoticonMap,
   active = true,
   capReloadKey = 0,
+  maxContentLength = DEFAULT_CONTENT_MAX_LENGTH,
 }: {
   onSubmit: (data: CommentFormData, capToken: string) => Promise<boolean>;
   onCancel?: () => void;
@@ -397,6 +400,8 @@ function RformCommentForm({
   active?: boolean;
   /** 管理员登录完成后强制重载 Cap */
   capReloadKey?: number;
+  /** 评论内容字符上限，来自 rform content 字段 */
+  maxContentLength?: number;
 }) {
   const [formData, setFormData] = useState<CommentFormData>({
     nickname: '',
@@ -417,6 +422,9 @@ function RformCommentForm({
   const locked = loading;
   const capRequired = active && Boolean(challenge);
   const capUnavailable = active && !challenge;
+  const contentLength = Array.from(formData.content).length;
+  const nearLimit = contentLength >= maxContentLength * 0.9;
+  const atLimit = contentLength >= maxContentLength;
 
   useEffect(() => {
     try {
@@ -588,11 +596,33 @@ function RformCommentForm({
             className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex min-h-[80px] w-full resize-none rounded-md border px-3 py-2 pr-12 pb-10 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             placeholder={conf.placeholder ?? ''}
             value={formData.content}
-            onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+            onChange={(e) => {
+              const chars = Array.from(e.target.value);
+              setFormData({
+                ...formData,
+                content:
+                  chars.length > maxContentLength
+                    ? chars.slice(0, maxContentLength).join('')
+                    : e.target.value,
+              });
+            }}
             rows={4}
             disabled={locked}
             required
           />
+          <span
+            className={cn(
+              'pointer-events-none absolute bottom-2 left-3 z-10 text-xs tabular-nums',
+              atLimit
+                ? 'text-destructive'
+                : nearLimit
+                  ? 'text-yellow-600 dark:text-yellow-500'
+                  : 'text-muted-foreground',
+            )}
+            aria-live="polite"
+          >
+            {contentLength} / {maxContentLength}
+          </span>
           <div className="absolute right-2 bottom-2 z-10 flex items-center">
             <div className="relative">
               <Button
@@ -769,6 +799,7 @@ function CommentItemComponent({
   emoticonGroups,
   emoticonMap,
   capReloadKey = 0,
+  maxContentLength = DEFAULT_CONTENT_MAX_LENGTH,
 }: {
   comment: NestedComment;
   depth?: number;
@@ -786,6 +817,7 @@ function CommentItemComponent({
   emoticonGroups: RformEmoticonGroup[];
   emoticonMap: RformEmoticonMap;
   capReloadKey?: number;
+  maxContentLength?: number;
 }) {
   const ua = parseUa(comment.ua);
   const OSIcon = ua.os ? OS_ICONS[ua.os] : null;
@@ -964,6 +996,7 @@ function CommentItemComponent({
             emoticonMap={emoticonMap}
             active={replyingTo === comment.id}
             capReloadKey={capReloadKey}
+            maxContentLength={maxContentLength}
           />
         </div>
       </div>
@@ -983,6 +1016,7 @@ function CommentItemComponent({
           emoticonGroups={emoticonGroups}
           emoticonMap={emoticonMap}
           capReloadKey={capReloadKey}
+          maxContentLength={maxContentLength}
         />
       ))}
     </div>
@@ -1230,6 +1264,13 @@ export default function RformComments({ path }: { path: string }) {
   const handleSubmitReply = (parent: RformCommentItem, data: CommentFormData, capToken: string) =>
     submit(data, parent, capToken);
 
+  const maxContentLength = useMemo(
+    () =>
+      meta?.schema.fields.find((field) => field.name === 'content')?.max_length ??
+      DEFAULT_CONTENT_MAX_LENGTH,
+    [meta],
+  );
+
   const totalComments = countComments(comments);
 
   return (
@@ -1243,6 +1284,7 @@ export default function RformComments({ path }: { path: string }) {
         emoticonGroups={emoticonGroups}
         emoticonMap={emoticonMap}
         capReloadKey={capReloadKey}
+        maxContentLength={maxContentLength}
       />
 
       <div className="mt-6" />
@@ -1277,6 +1319,7 @@ export default function RformComments({ path }: { path: string }) {
               emoticonGroups={emoticonGroups}
               emoticonMap={emoticonMap}
               capReloadKey={capReloadKey}
+              maxContentLength={maxContentLength}
             />
           ))}
         </div>
