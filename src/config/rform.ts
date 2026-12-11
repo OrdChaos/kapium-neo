@@ -25,9 +25,10 @@ export const rformConfig = {
 /** 纯前端展示配置，替代原 Artalk 的 GET /conf */
 export const commentUiConfig = {
   emoticons: '/owo.json',
+  // 与旧 Artalk 后台配置一致；rform 的 email_encrypted 是 MD5，不要加 sha256=1
   gravatar: {
-    mirror: 'https://www.gravatar.com/avatar/',
-    params: 'd=identicon&s=80',
+    mirror: 'https://weavatar.com/avatar/',
+    params: 'd=mp&s=240',
   },
   pagination: {
     pageSize: rformConfig.pageSize,
