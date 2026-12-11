@@ -850,6 +850,8 @@ function CommentItemComponent({
   return (
     <div
       id={`atk-comment-${comment.id}`}
+      data-comment-status={comment.status}
+      data-comment-status-label={comment.statusLabel}
       className={cn(depth > 0 && 'border-border/60 ml-4 border-l pl-4 sm:ml-6 sm:pl-5')}
     >
       <div className={cn('flex gap-3', depth === 0 ? 'py-4' : 'py-3')}>
