@@ -560,7 +560,7 @@ function RformCommentForm({
           回复 <span className="text-foreground font-medium">{replyTo}</span>
         </div>
       )}
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3">
         <div className="grid gap-4 md:grid-cols-3">
           <input
             className="border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring flex h-9 w-full rounded-md border px-3 py-1 text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
@@ -610,7 +610,7 @@ function RformCommentForm({
             disabled={locked}
             required
           />
-          <div className="mt-1 flex items-center justify-between gap-3">
+          <div className="mt-2 flex items-center justify-between gap-3">
             <div className="flex items-center">
               <div className="relative">
                 <Button
@@ -724,7 +724,7 @@ function RformCommentForm({
         <div
           className={cn(
             'grid transition-all duration-300 ease-out',
-            showPreview ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+            showPreview ? 'grid-rows-[1fr] opacity-100' : '!mt-0 grid-rows-[0fr] opacity-0',
           )}
         >
           <div className="overflow-hidden">
@@ -741,7 +741,7 @@ function RformCommentForm({
           </div>
         </div>
 
-        <div className="mt-3 flex flex-col items-end gap-3">
+        <div className="mt-0 flex flex-col items-end gap-2">
           {active && (
             <RformCap
               challenge={challenge}
