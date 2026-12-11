@@ -39,9 +39,6 @@ jobs:
         env:
           RFORM_BASE_URL: ${{ vars.RFORM_BASE_URL || 'https://statistics.ordchaos.com' }}
           RFORM_GROUP_SLUG: ${{ vars.RFORM_GROUP_SLUG || 'blog-comments' }}
-          # 二选一：已有后台会话，或管理员邮箱/密码。
-          RFORM_ADMIN_COOKIE: ${{ secrets.RFORM_ADMIN_COOKIE }}
-          RFORM_ADMIN_CSRF: ${{ secrets.RFORM_ADMIN_CSRF }}
-          RFORM_ADMIN_EMAIL: ${{ secrets.RFORM_ADMIN_EMAIL }}
-          RFORM_ADMIN_PASSWORD: ${{ secrets.RFORM_ADMIN_PASSWORD }}
+          # API Key 需要 admin:groups:read + admin:groups:write scope
+          RFORM_API_KEY: ${{ secrets.RFORM_API_KEY }}
         run: pnpm tsx scripts/sync-rform-forms.ts

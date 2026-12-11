@@ -1,14 +1,15 @@
 /**
- * 在 CI/本地创建 rform 评论表单。
+ * 在 CI 中创建 rform 评论表单。
  *
- * 需要环境变量：
- * - RFORM_BASE_URL（默认 https://statistics.ordchaos.com）
- * - RFORM_GROUP_SLUG（默认 blog-comments）
- * - 以下二选一：
- *   1. RFORM_ADMIN_COOKIE + RFORM_ADMIN_CSRF：已有后台会话
- *   2. RFORM_ADMIN_EMAIL + RFORM_ADMIN_PASSWORD：自动登录（若后台开启了 Cap，登录会失败，请用方案 1）
+ * 新版 API 使用管理员 API Key（rform_pat_* / rform_tok_*），需要 scope：
+ *   - admin:groups:read   查询表单组
+ *   - admin:groups:write  批量创建表单
  *
- * 可用 RFORM_DRY_RUN=1 只打印计划，不调用创建接口。
+ * 环境变量：
+ *   RFORM_API_KEY      必填，例如 rform_pat_xxx
+ *   RFORM_BASE_URL     默认 https://statistics.ordchaos.com
+ *   RFORM_GROUP_SLUG   默认 blog-comments
+ *   RFORM_DRY_RUN=1    只打印计划，不发请求
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -32,6 +33,7 @@ const baseUrl = (process.env.RFORM_BASE_URL || 'https://statistics.ordchaos.com'
   '',
 );
 const groupSlug = process.env.RFORM_GROUP_SLUG || 'blog-comments';
+const apiKey = process.env.RFORM_API_KEY?.trim() || '';
 const dryRun = process.env.RFORM_DRY_RUN === '1';
 const origin = new URL(baseUrl).origin;
 
@@ -93,85 +95,39 @@ async function discoverForms(): Promise<FormInput[]> {
   return forms;
 }
 
-function headers(extra: Record<string, string> = {}): Record<string, string> {
+function headers(): Record<string, string> {
   return {
+    Authorization: `Bearer ${apiKey}`,
     Origin: origin,
     Referer: `${origin}/`,
-    ...extra,
+    'Content-Type': 'application/json',
   };
 }
 
-function parseSetCookie(response: Response): string {
-  const cookies = response.headers.getSetCookie?.() ?? [];
-  return cookies.map((cookie) => cookie.split(';', 1)[0]).join('; ');
-}
-
-async function login(): Promise<{ cookie: string; csrf: string }> {
-  const cookie = process.env.RFORM_ADMIN_COOKIE?.trim();
-  const csrf = process.env.RFORM_ADMIN_CSRF?.trim();
-  if (cookie && csrf) return { cookie, csrf };
-
-  const email = process.env.RFORM_ADMIN_EMAIL?.trim();
-  const password = process.env.RFORM_ADMIN_PASSWORD;
-  if (!email || !password) {
-    throw new Error(
-      '缺少管理员凭证：设置 RFORM_ADMIN_COOKIE + RFORM_ADMIN_CSRF，或 RFORM_ADMIN_EMAIL + RFORM_ADMIN_PASSWORD',
-    );
-  }
-
-  const res = await fetch(`${baseUrl}/api/admin/login`, {
-    method: 'POST',
-    headers: headers({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ email, password }),
-  });
-  const data = (await res.json().catch(() => ({}))) as {
-    ok?: boolean;
-    csrf?: string;
-    error?: string;
-    code?: string;
-  };
-
-  if (!res.ok || !data.ok || !data.csrf) {
-    throw new Error(
-      `管理员登录失败：${data.error || data.code || res.status}。若后台开启了 Cap，请改用 RFORM_ADMIN_COOKIE + RFORM_ADMIN_CSRF。`,
-    );
-  }
-
-  const sessionCookie = parseSetCookie(res);
-  if (!sessionCookie) throw new Error('管理员登录成功但未返回会话 Cookie');
-  return { cookie: sessionCookie, csrf: data.csrf };
-}
-
-async function findGroup(auth: { cookie: string; csrf: string }): Promise<RformGroup> {
-  const res = await fetch(`${baseUrl}/api/admin/form-groups`, {
-    headers: headers({ Cookie: auth.cookie }),
-  });
+async function findGroup(): Promise<RformGroup> {
+  const res = await fetch(`${baseUrl}/api/admin/form-groups`, { headers: headers() });
   const data = (await res.json().catch(() => ({}))) as {
     ok?: boolean;
     groups?: RformGroup[];
     error?: string;
   };
-  if (!res.ok || !data.ok) throw new Error(`读取表单组失败：${data.error || res.status}`);
+  if (!res.ok || !data.ok) {
+    throw new Error(
+      `读取表单组失败：${data.error || res.status}。请确认 API Key 具有 admin:groups:read scope。`,
+    );
+  }
 
   const group = data.groups?.find((item) => item.slug === groupSlug);
   if (!group) throw new Error(`找不到表单组：${groupSlug}`);
   return group;
 }
 
-async function createBatch(
-  groupId: string,
-  forms: FormInput[],
-  auth: { cookie: string; csrf: string },
-): Promise<void> {
+async function createBatch(groupId: string, forms: FormInput[]): Promise<void> {
   const res = await fetch(
     `${baseUrl}/api/admin/form-groups/${encodeURIComponent(groupId)}/forms/batch`,
     {
       method: 'POST',
-      headers: headers({
-        Cookie: auth.cookie,
-        'X-CSRF-Token': auth.csrf,
-        'Content-Type': 'application/json',
-      }),
+      headers: headers(),
       body: JSON.stringify({ forms }),
     },
   );
@@ -183,7 +139,11 @@ async function createBatch(
     error?: string;
   };
 
-  if (!res.ok || !data.ok) throw new Error(`批量创建失败：${data.error || res.status}`);
+  if (!res.ok || !data.ok) {
+    throw new Error(
+      `批量创建失败：${data.error || res.status}。请确认 API Key 具有 admin:groups:write scope。`,
+    );
+  }
   if (data.errors?.length) {
     throw new Error(
       `批量创建存在错误：${data.errors
@@ -206,22 +166,17 @@ async function main(): Promise<void> {
     return;
   }
 
-  const hasSession = Boolean(process.env.RFORM_ADMIN_COOKIE && process.env.RFORM_ADMIN_CSRF);
-  const hasPassword = Boolean(process.env.RFORM_ADMIN_EMAIL && process.env.RFORM_ADMIN_PASSWORD);
-  if (!hasSession && !hasPassword) {
-    console.warn(
-      'skip: 未配置 rform 管理员凭证（RFORM_ADMIN_COOKIE + RFORM_ADMIN_CSRF 或 RFORM_ADMIN_EMAIL + RFORM_ADMIN_PASSWORD）',
-    );
+  if (!apiKey) {
+    console.warn('skip: 未配置 RFORM_API_KEY');
     return;
   }
 
-  const auth = await login();
-  const group = await findGroup(auth);
+  const group = await findGroup();
 
   for (let i = 0; i < forms.length; i += 100) {
     const batch = forms.slice(i, i + 100);
     console.log(`creating forms ${i + 1}-${i + batch.length}`);
-    await createBatch(group.id, batch, auth);
+    await createBatch(group.id, batch);
   }
 
   console.log('rform form sync complete');
