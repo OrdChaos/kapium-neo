@@ -830,6 +830,7 @@ function CommentItemComponent({
       nickname: comment.nickname,
       content: comment.content,
       pageUrl: location.origin + location.pathname,
+      anchorPrefix: 'comment-',
     });
     window.dispatchEvent(new CustomEvent('open-comment-report', { detail }));
   };
@@ -851,7 +852,7 @@ function CommentItemComponent({
 
   return (
     <div
-      id={`atk-comment-${comment.id}`}
+      id={`comment-${comment.id}`}
       className={cn(depth > 0 && 'border-border/60 ml-4 border-l pl-4 sm:ml-6 sm:pl-5')}
     >
       <div className={cn('flex gap-3', depth === 0 ? 'py-4' : 'py-3')}>
