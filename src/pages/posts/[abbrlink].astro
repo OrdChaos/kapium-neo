@@ -4,7 +4,7 @@ import 'katex/dist/katex.min.css';
 import BannerLayout from '@/layouts/BannerLayout.astro';
 import LicenseBox from '@/components/LicenseBox.astro';
 import SocialShare from '@/components/SocialShare.astro';
-import Artalk from '@/components/Artalk';
+import RformComments from '@/components/RformComments';
 import { artalkConfig } from '@/config/artalk';
 import UmamiPageViews from '@/components/UmamiPageViews.astro';
 import Toc from '@/components/Toc.tsx';
@@ -176,7 +176,7 @@ const readTime = remarkPluginFrontmatter.readTime || 1;
       </nav>
 
       {artalkConfig.enabled && (
-        <Artalk client:only="react" path={`/posts/${post.data.abbrlink}/`} />
+        <RformComments client:only="react" path={`/posts/${post.data.abbrlink}/`} />
       )}
     </div>
 

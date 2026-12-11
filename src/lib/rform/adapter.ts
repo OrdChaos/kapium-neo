@@ -91,7 +91,7 @@ export function adaptResult(item: RformResultItem, pageKey: string): RformCommen
     dislikes: 0,
     userVote: 0,
     emailMd5: /^[a-f0-9]{32}$/i.test(emailMd5) ? emailMd5.toLowerCase() : null,
-    ipRegion: '',
+    ipRegion: asString(fields.ip_region),
     ua: asString(fields.ua),
     badgeName: asString(fields.badge_name) || (isAdmin ? rformConfig.adminBadgeName : ''),
   };

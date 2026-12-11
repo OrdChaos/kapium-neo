@@ -1,0 +1,47 @@
+name: Sync rform comment forms
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'src/posts/**'
+      - 'src/pages/links.astro'
+      - 'scripts/sync-rform-forms.ts'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-rform-forms
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Create rform forms
+        env:
+          RFORM_BASE_URL: ${{ vars.RFORM_BASE_URL || 'https://statistics.ordchaos.com' }}
+          RFORM_GROUP_SLUG: ${{ vars.RFORM_GROUP_SLUG || 'blog-comments' }}
+          # 二选一：已有后台会话，或管理员邮箱/密码。
+          RFORM_ADMIN_COOKIE: ${{ secrets.RFORM_ADMIN_COOKIE }}
+          RFORM_ADMIN_CSRF: ${{ secrets.RFORM_ADMIN_CSRF }}
+          RFORM_ADMIN_EMAIL: ${{ secrets.RFORM_ADMIN_EMAIL }}
+          RFORM_ADMIN_PASSWORD: ${{ secrets.RFORM_ADMIN_PASSWORD }}
+        run: pnpm tsx scripts/sync-rform-forms.ts

@@ -34,7 +34,7 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
         <p>
           为记住主题偏好、搜索历史和评论表单中的昵称/邮箱/网站，我们使用浏览器
           localStorage。评论系统还会在本地保存匿名访客凭证（用于显示自己的审核中评论）和管理员登录令牌（仅管理员登录后），二者分别通过
-          X-Artalk-Guest 和 Authorization 请求头发送给评论后端；不使用第三方广告 Cookie。
+          X-Submitter-Token 和 Authorization 请求头发送给评论后端；不使用第三方广告 Cookie。
         </p>
 
         <h2>2. 信息使用</h2>
@@ -50,7 +50,7 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
         <p>我们不会出售或公开您的个人信息。仅在以下情形共享或委托处理：</p>
         <ul>
           <li>
-            评论与举报数据存储于本站自建服务（Artalk 评论系统、rform 表单服务
+            评论与举报数据存储于本站自建服务（rform 表单服务
             statistics.ordchaos.com），仅限有处理权限的人员访问；
           </li>
           <li>邮件通知由邮件服务商发送，仅提供发送所需的收件地址和必要内容；</li>

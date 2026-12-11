@@ -69,6 +69,7 @@ export interface RformResultFields {
   ua?: string;
   is_admin?: boolean;
   badge_name?: string;
+  ip_region?: string;
   [key: string]: unknown;
 }
 

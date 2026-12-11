@@ -25,7 +25,7 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
         <h3>站点自身的 Cookie</h3>
         <p>
           本站前端不设置广告、统计或追踪 Cookie。评论系统使用 <code>Authorization</code> 和
-          <code>X-Artalk-Guest</code> 请求头，不使用 Cookie 保存登录态。
+          <code>X-Submitter-Token</code> 请求头，不使用 Cookie 保存登录态。
         </p>
 
         <h3>CDN 与安全防护 Cookie</h3>
@@ -47,14 +47,14 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
             <strong>searchHistory</strong>：搜索历史，最多保存 10 条，方便重复搜索。
           </li>
           <li>
-            <strong>artalk-form</strong>：评论表单中的昵称、邮箱和网站，用于下次评论时自动填充。
+            <strong>rform-form</strong>：评论表单中的昵称、邮箱和网站，用于下次评论时自动填充。
           </li>
           <li>
-            <strong>ArtalkGuest:&lt;评论后端地址&gt;</strong>：一个 64
+            <strong>rform_comment_submitter_token:&lt;rform 地址&gt;</strong>：一个 64
             位十六进制的匿名访客凭证，用于让同一浏览器看到自己「审核中」的评论。它不包含姓名、邮箱等个人信息，也不代表登录身份。
           </li>
           <li>
-            <strong>artalk-admin-token</strong>
+            <strong>rform_comment_admin_token</strong>
             ：仅在管理员主动登录后保存的管理员登录令牌，用于保持管理员登录状态、查看审核中评论和管理评论。普通访客不会生成该数据。
           </li>
         </ul>
@@ -79,7 +79,7 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
         <p>本站不接入广告或跨站追踪服务。涉及的第三方或基础设施包括：</p>
         <ul>
           <li>ESA：CDN 加速与安全防护，可能设置上述安全类 Cookie；</li>
-          <li>Umami、Artalk、Cap、rform：均为本站自部署的开源服务，不设置广告 Cookie；</li>
+          <li>Umami、rform、Cap：均为本站自部署的开源服务，不设置广告 Cookie；</li>
           <li>邮件服务商：仅用于发送举报处理通知等必要邮件，不涉及本站 Cookie。</li>
         </ul>
 
@@ -92,10 +92,11 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
         <ul>
           <li>主题偏好、搜索历史、评论表单自动填充被重置；</li>
           <li>
-            清除 <code>ArtalkGuest</code> 后，可能无法再看到自己此前提交的审核中评论；
+            清除 <code>rform_comment_submitter_token</code>{' '}
+            后，可能无法再看到自己此前提交的审核中评论；
           </li>
           <li>
-            清除 <code>artalk-admin-token</code> 后，管理员需要重新登录；
+            清除 <code>rform_comment_admin_token</code> 后，管理员需要重新登录；
           </li>
           <li>阻止 CDN 安全 Cookie 可能影响访问加速或安全防护。</li>
         </ul>
