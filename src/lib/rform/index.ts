@@ -16,6 +16,7 @@ export * from './submitter';
 export * from './adapter';
 export * from './forms';
 export * from './comments';
+export * from './emoticons';
 export * from './auth';
 
 /** 创建带本地管理员/访客凭证的客户端 */

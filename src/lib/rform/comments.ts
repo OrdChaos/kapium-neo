@@ -111,6 +111,8 @@ export async function submitToForm(
 
   const refs = getReplyRefs(input.parent);
 
+  // 不要在这里翻译 :[key] 表情标记；rform 只存标记，渲染阶段再调用
+  // renderRformEmoticons()，避免后端净化器剥掉 <img>/atk-emoticon。
   const payload: RformSubmitPayload = {
     nick: input.nickname,
     email: input.email,
