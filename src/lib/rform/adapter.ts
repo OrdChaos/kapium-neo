@@ -19,9 +19,7 @@ export interface RformCommentItem {
   createdAt: string;
   isAdmin: boolean;
   isPinned: boolean;
-  status: 'visible' | 'pending' | 'rejected' | 'archived' | 'other';
-  /** rform 原始状态标签，用于自定义状态兜底 */
-  statusLabel: string;
+  status: 'visible' | 'pending' | 'rejected' | 'archived';
   likes: number;
   dislikes: number;
   userVote: 1 | -1 | 0;
@@ -61,25 +59,19 @@ function asBoolean(value: unknown): boolean {
   return value === true || value === 'true' || value === 1 || value === '1';
 }
 
-function mapStatus(status: string, label: string): Pick<RformCommentItem, 'status' | 'isPinned'> {
+function mapStatus(status: string): Pick<RformCommentItem, 'status' | 'isPinned'> {
   if (status === 'pinned') return { status: 'visible', isPinned: true };
-  if (status === 'approved') return { status: 'visible', isPinned: false };
   if (status === 'new') return { status: 'pending', isPinned: false };
-  if (status === 'rejected' || status === 'reject' || label.includes('拒绝')) {
-    return { status: 'rejected', isPinned: false };
-  }
-  if (status === 'archived' || label.includes('归档')) {
-    return { status: 'archived', isPinned: false };
-  }
-  // 未通过审核的自定义状态也要显示，不要静默当成 approved。
-  return { status: 'other', isPinned: false };
+  if (status === 'rejected') return { status: 'rejected', isPinned: false };
+  if (status === 'archived') return { status: 'archived', isPinned: false };
+  return { status: 'visible', isPinned: false };
 }
 
 /** 单条 rform 提交 → UI 评论模型 */
 export function adaptResult(item: RformResultItem, pageKey: string): RformCommentItem {
   const fields: RformResultFields = item.fields ?? {};
   const isAdmin = asBoolean(fields.is_admin);
-  const status = mapStatus(item.status, item.status_label ?? '');
+  const status = mapStatus(item.status);
   const parentId = asString(fields.reply_to_id) || null;
   const rootId = asString(fields.root_id) || null;
   const emailMd5 = asString(fields.email_encrypted);
@@ -96,7 +88,6 @@ export function adaptResult(item: RformResultItem, pageKey: string): RformCommen
     isAdmin,
     isPinned: status.isPinned,
     status: status.status,
-    statusLabel: asString(item.status_label),
     likes: 0,
     dislikes: 0,
     userVote: 0,
