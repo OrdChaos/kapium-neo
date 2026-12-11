@@ -32,7 +32,12 @@ export const commentUiConfig = {
     readMore: true,
   },
   noComment: '暂无评论，来抢沙发吧～',
-  placeholder: '写下你的评论... 支持 Markdown 语法 *',
+  // 与 Artalk 后台当前配置一致；Artalk 用 <br>，这里转成 textarea 可直接使用的换行
+  placeholder:
+    '头像可在 weavatar.com 注册并上传，或使用 QQ 邮箱以使用 QQ 头像\n' +
+    '评论区支持 Markdown格式文本，可点击“预览”查看评论样式\n' +
+    '请确保评论内容的真实、友善\n' +
+    '快来发一条评论吧！',
   sendBtn: '发表评论',
   preview: true,
 } as const;
