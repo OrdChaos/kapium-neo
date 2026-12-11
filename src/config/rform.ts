@@ -8,6 +8,8 @@ export const rformConfig = {
   apiBase: 'https://statistics.ordchaos.com',
   /** 评论表单组 slug */
   groupSlug: 'blog-comments',
+  /** 举报表单 slug（同一 rform 站点） */
+  reportFormSlug: 'comment-report',
   /** 单页评论数，rform 上限 50 */
   pageSize: 20,
   /** 置顶评论单独预取时的上限 */

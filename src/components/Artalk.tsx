@@ -18,6 +18,7 @@ import rehypeRaw from 'rehype-raw';
 import CapCaptcha from '@/components/CapCaptcha';
 import CapLoadingRing from '@/components/CapLoadingRing';
 import { showToast } from '@/lib/toast';
+import { buildReportPrefill } from '@/lib/report/prefill';
 import insane from 'insane';
 import { ArtalkClient, artalk, isAdminRequired, isCaptchaRequired } from '@/lib/artalk/client';
 import { isCapConfigured } from '@/lib/artalk/cap';
@@ -1030,22 +1031,13 @@ function CommentItemComponent({
   const OSIcon = ua.os ? OS_ICONS[ua.os] : null;
 
   const openReport = () => {
-    const text =
-      new DOMParser().parseFromString(comment.content, 'text/html').body.textContent?.trim() ?? '';
-    const commentRef = (
-      '评论 ID：' +
-      comment.id +
-      '\n作者：' +
-      comment.nickname +
-      '\n原文：' +
-      text.slice(0, 600)
-    ).slice(0, 1000);
-    const targetUrl = location.origin + location.pathname + '#atk-comment-' + comment.id;
-    window.dispatchEvent(
-      new CustomEvent('open-comment-report', {
-        detail: { targetUrl, commentRef },
-      }),
-    );
+    const detail = buildReportPrefill({
+      id: comment.id,
+      nickname: comment.nickname,
+      content: comment.content,
+      pageUrl: location.origin + location.pathname,
+    });
+    window.dispatchEvent(new CustomEvent('open-comment-report', { detail }));
   };
   return (
     <div id={`atk-comment-${comment.id}`}>

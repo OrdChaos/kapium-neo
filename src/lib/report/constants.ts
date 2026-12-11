@@ -1,13 +1,13 @@
 /**
  * 评论举报表单常量
  *
- * 仅前端使用；rform 表单 ID 与任何 secret 都不放在前端。
+ * 与评论系统共用 rformConfig 的站点地址；举报表单的 Cap 配置从
+ * GET /api/forms/{reportFormSlug} 动态获取，不再在这里硬编码。
  */
-export const REPORT_API_URL = 'https://statistics.ordchaos.com/api/forms/comment-report/submit';
+import { rformConfig } from '@/config/rform';
 
-export const CAP_ENDPOINT = 'https://verify.ordchaos.com';
-export const CAP_SITE_KEY = '0272a21142';
-export const CAP_API_ENDPOINT = `${CAP_ENDPOINT}/${CAP_SITE_KEY}/`;
+export const REPORT_FORM_SLUG = rformConfig.reportFormSlug;
+export const REPORT_API_URL = `${rformConfig.apiBase}/api/forms/${REPORT_FORM_SLUG}/submit`;
 
 export const REPORT_TYPES = [
   '违法违规内容',
