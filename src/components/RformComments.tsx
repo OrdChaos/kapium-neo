@@ -382,6 +382,7 @@ function RformCommentForm({
   emoticonGroups,
   emoticonMap,
   active = true,
+  capReloadKey = 0,
 }: {
   onSubmit: (data: CommentFormData, capToken: string) => Promise<boolean>;
   onCancel?: () => void;
@@ -394,6 +395,8 @@ function RformCommentForm({
   emoticonMap: RformEmoticonMap;
   /** 折叠中的回复表单不渲染 Cap */
   active?: boolean;
+  /** 管理员登录完成后强制重载 Cap */
+  capReloadKey?: number;
 }) {
   const [formData, setFormData] = useState<CommentFormData>({
     nickname: '',
@@ -445,6 +448,12 @@ function RformCommentForm({
   useEffect(() => {
     if (!active && capToken) setCapToken('');
   }, [active, capToken]);
+
+  useEffect(() => {
+    if (capReloadKey <= 0) return;
+    setCapToken('');
+    setCapResetKey((key) => key + 1);
+  }, [capReloadKey]);
 
   useEffect(() => {
     if (!showEmoticons) return;
@@ -759,6 +768,7 @@ function CommentItemComponent({
   challenge,
   emoticonGroups,
   emoticonMap,
+  capReloadKey = 0,
 }: {
   comment: NestedComment;
   depth?: number;
@@ -775,6 +785,7 @@ function CommentItemComponent({
   challenge: RformChallenge | null;
   emoticonGroups: RformEmoticonGroup[];
   emoticonMap: RformEmoticonMap;
+  capReloadKey?: number;
 }) {
   const ua = parseUa(comment.ua);
   const OSIcon = ua.os ? OS_ICONS[ua.os] : null;
@@ -952,6 +963,7 @@ function CommentItemComponent({
             emoticonGroups={emoticonGroups}
             emoticonMap={emoticonMap}
             active={replyingTo === comment.id}
+            capReloadKey={capReloadKey}
           />
         </div>
       </div>
@@ -970,6 +982,7 @@ function CommentItemComponent({
           challenge={challenge}
           emoticonGroups={emoticonGroups}
           emoticonMap={emoticonMap}
+          capReloadKey={capReloadKey}
         />
       ))}
     </div>
@@ -999,11 +1012,11 @@ export default function RformComments({ path }: { path: string }) {
   const [authConfig, setAuthConfig] = useState<RformAuthConfig | null>(null);
   const [adminCapToken, setAdminCapToken] = useState('');
   const [adminCapResetKey, setAdminCapResetKey] = useState(0);
+  const [capReloadKey, setCapReloadKey] = useState(0);
   const [emoticonGroups, setEmoticonGroups] = useState<RformEmoticonGroup[]>([]);
   const [emoticonMap, setEmoticonMap] = useState<RformEmoticonMap>(new Map());
   const feedRef = useRef<RformCommentFeed | null>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
-  const pendingSubmit = useRef<(() => Promise<boolean>) | null>(null);
   const adminEmailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -1151,7 +1164,6 @@ export default function RformComments({ path }: { path: string }) {
         code === 'invalid_admin_token' ||
         code === 'admin_token_scope_mismatch'
       ) {
-        pendingSubmit.current = () => submit(data, parent, capToken);
         setAdminLoginErr('');
         setShowAdminLogin(true);
         return false;
@@ -1192,10 +1204,8 @@ export default function RformComments({ path }: { path: string }) {
       setAdminPassword('');
       setAdminCapToken('');
       setAuthRevision((value) => value + 1);
-      showToast('登录成功', 2000, 'success');
-      const retry = pendingSubmit.current;
-      pendingSubmit.current = null;
-      if (retry) void retry();
+      setCapReloadKey((value) => value + 1);
+      showToast('登录成功，请重新完成验证后提交', 3000, 'success');
     } catch (err) {
       const code = err instanceof RformApiError ? err.code : '';
       if (code === 'captcha_failed' || code === 'captcha_unavailable') {
@@ -1215,7 +1225,6 @@ export default function RformComments({ path }: { path: string }) {
     setAdminCapToken('');
     setAdminLoginErr('');
     setAdminPassword('');
-    pendingSubmit.current = null;
   };
 
   const handleSubmitReply = (parent: RformCommentItem, data: CommentFormData, capToken: string) =>
@@ -1233,6 +1242,7 @@ export default function RformComments({ path }: { path: string }) {
         challenge={meta?.challenge ?? null}
         emoticonGroups={emoticonGroups}
         emoticonMap={emoticonMap}
+        capReloadKey={capReloadKey}
       />
 
       <div className="mt-6" />
@@ -1266,6 +1276,7 @@ export default function RformComments({ path }: { path: string }) {
               challenge={meta?.challenge ?? null}
               emoticonGroups={emoticonGroups}
               emoticonMap={emoticonMap}
+              capReloadKey={capReloadKey}
             />
           ))}
         </div>
