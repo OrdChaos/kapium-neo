@@ -181,6 +181,8 @@ export default function CommentReportDialog() {
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
         id?: string;
+        code?: string;
+        field?: string;
         error?: string;
       };
 
@@ -189,10 +191,14 @@ export default function CommentReportDialog() {
         return;
       }
 
+      const apiCode = typeof data.code === 'string' ? data.code : '';
       const apiError = typeof data.error === 'string' ? data.error : '';
-      if (apiError === 'captcha_failed') {
+
+      if (apiCode === 'captcha_failed' || apiError === 'captcha_failed') {
         setError('人机验证失败，请重新完成验证后提交');
-      } else if (res.status === 429 || /too many requests/i.test(apiError)) {
+      } else if (apiCode === 'captcha_unavailable') {
+        setError('人机验证服务暂时不可用，请稍后重试');
+      } else if (res.status === 429 || apiCode === 'rate_limited') {
         setError('提交过于频繁，请稍后再试');
       } else if (apiError) {
         setError(apiError);
