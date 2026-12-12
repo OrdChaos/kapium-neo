@@ -36,6 +36,7 @@ import {
   type RformAuthConfig,
   type RformChallenge,
   type RformCommentItem,
+  type RformCommentTreeNode,
   type RformEmoticonGroup,
   type RformEmoticonMap,
   type RformFormMeta,
@@ -51,12 +52,15 @@ interface FormData {
 
 type FlatComment = RformCommentItem & { replyToNick?: string };
 
-function flattenForDisplay(items: RformCommentItem[]): FlatComment[] {
-  const byId = new Map(items.map((item) => [item.id, item.nickname]));
-  return items.map((item) => ({
-    ...item,
-    replyToNick: item.parentId ? byId.get(item.parentId) : undefined,
-  }));
+function flattenForDisplay(nodes: RformCommentTreeNode[]): FlatComment[] {
+  const out: FlatComment[] = [];
+  const walk = (node: RformCommentTreeNode) => {
+    const { replies, ...comment } = node;
+    out.push(comment);
+    replies.forEach(walk);
+  };
+  nodes.forEach(walk);
+  return out;
 }
 
 function formatTime(ts: string): string {
@@ -1050,7 +1054,7 @@ export default function RformComments({ path }: { path: string }) {
           if (!feed) return;
           const snapshot = await feed.loadMore();
           if (snapshot) {
-            setComments(flattenForDisplay(snapshot.items));
+            setComments(flattenForDisplay(snapshot.tree));
             setHasMore(snapshot.hasMore);
           }
           return;
@@ -1062,7 +1066,7 @@ export default function RformComments({ path }: { path: string }) {
         const snapshot = await feed.init();
         feedRef.current = feed;
         setMeta(snapshot.meta);
-        setComments(flattenForDisplay(snapshot.items));
+        setComments(flattenForDisplay(snapshot.tree));
         setHasMore(snapshot.hasMore);
         setError(null);
       } catch (err) {
