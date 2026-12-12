@@ -4,6 +4,8 @@
  * 评论 UI 的纯展示配置不再从后端读取；Cap 的 endpoint 来自表单详情。
  */
 export const rformConfig = {
+  /** 评论区总开关 */
+  enabled: true,
   /** rform 站点根地址（不要带 /api） */
   apiBase: 'https://statistics.ordchaos.com',
   /** 评论表单组 slug */

@@ -1,7 +1,7 @@
 ---
 import BannerLayout from '@/layouts/BannerLayout.astro';
 import RformComments from '@/components/RformComments';
-import { artalkConfig } from '@/config/artalk';
+import { rformConfig } from '@/config/rform';
 import { friendLinks } from '@/config/links';
 import BlogPicsPicture from '@/components/BlogPicsPicture.astro';
 
@@ -79,7 +79,7 @@ import Users from '@lucide/astro/icons/users';
         </div>
       </section>
 
-      {artalkConfig.enabled && (
+      {rformConfig.enabled && (
         <section aria-label="评论区域">
           <RformComments client:only="react" path={`/links/`} />
         </section>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { loadCapWidget } from '@/lib/artalk/cap';
+import { loadCapWidget } from '@/lib/cap';
 import { RformClient } from '@/lib/rform/client';
 import { getFormMeta } from '@/lib/rform/forms';
 import { rformConfig } from '@/config/rform';

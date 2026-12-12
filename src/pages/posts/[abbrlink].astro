@@ -5,7 +5,7 @@ import BannerLayout from '@/layouts/BannerLayout.astro';
 import LicenseBox from '@/components/LicenseBox.astro';
 import SocialShare from '@/components/SocialShare.astro';
 import RformComments from '@/components/RformComments';
-import { artalkConfig } from '@/config/artalk';
+import { rformConfig } from '@/config/rform';
 import UmamiPageViews from '@/components/UmamiPageViews.astro';
 import Toc from '@/components/Toc.tsx';
 import { siteConfig } from '@/config/site';
@@ -175,7 +175,7 @@ const readTime = remarkPluginFrontmatter.readTime || 1;
         </div>
       </nav>
 
-      {artalkConfig.enabled && (
+      {rformConfig.enabled && (
         <RformComments client:only="react" path={`/posts/${post.data.abbrlink}/`} />
       )}
     </div>

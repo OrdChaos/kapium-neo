@@ -1,8 +1,7 @@
 /**
  * Cap 验证码（前端自渲染）加载器
  *
- * Artalk 的默认方案是把验证码渲染在它自己的 iframe 页面里，跨域导致无法定制主题。
- * 这里改为直接加载 Cap 的 Web Component，把 token 交给 Artalk 的 /captcha/verify。
+ * 直接加载 Cap 的 Web Component，评论和举报表单共用。
  */
 
 interface CapWindow extends Window {

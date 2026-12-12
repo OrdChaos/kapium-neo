@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { loadCapWidget } from '@/lib/artalk/cap';
+import { loadCapWidget } from '@/lib/cap';
 import type { RformChallenge } from '@/lib/rform';
 
 /** rform 表单的 Cap 组件：challenge 来自 GET /api/forms/{slug} */
