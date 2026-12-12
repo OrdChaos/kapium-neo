@@ -254,8 +254,7 @@ function sanitizeHtml(html: string): string {
 
 const ALLOWED_IMAGE_HOST = 'www.ordchaos.com';
 const REDIRECT_COMMENT = '/redirect/';
-const commentRedirectUrl = (url: string) =>
-  `${REDIRECT_COMMENT}?kind=comment&url=${encodeURIComponent(url)}`;
+const commentRedirectUrl = (url: string) => `${REDIRECT_COMMENT}?url=${encodeURIComponent(url)}`;
 
 const TRUSTED_HOST_SUFFIXES = ['ordchaos.com', 'ordchaos.top'];
 

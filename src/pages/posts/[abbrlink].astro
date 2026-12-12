@@ -241,7 +241,7 @@ const readTime = remarkPluginFrontmatter.readTime || 1;
 
         if (linkHostname !== siteHostname && !isTrusted(linkHostname)) {
           e.preventDefault();
-          const redirectUrl = `/redirect/?kind=post&url=${encodeURIComponent(link.href)}&from=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+          const redirectUrl = `/redirect/?url=${encodeURIComponent(link.href)}&from=${encodeURIComponent(window.location.pathname + window.location.search)}`;
           window.location.href = redirectUrl;
         }
       });

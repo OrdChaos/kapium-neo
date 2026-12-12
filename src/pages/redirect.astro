@@ -59,10 +59,10 @@ import ChevronLeft from '@lucide/astro/icons/chevron-left';
         class="border-primary/30 bg-primary/5 focus-visible:border-primary focus-visible:ring-primary/50 mb-6 flex h-10 w-full min-w-0 rounded-lg border px-3 py-2 font-mono text-sm transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
       />
 
-      <p id="redirect-disclaimer" class="text-muted-foreground mb-8 text-sm">
-        博主只能保证在编写此博文时该链接的有效和安全。
+      <p class="text-muted-foreground mb-8 text-sm">
+        该链接可能由文章作者或评论者提供，不代表本站立场。
         <br />
-        请自行确认该链接的有效性和安全性，避免遭受损失。
+        请自行判断其安全性和真实性，避免遭受损失。
       </p>
 
       <div class="flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -97,27 +97,6 @@ import ChevronLeft from '@lucide/astro/icons/chevron-left';
         const params = new URLSearchParams(window.location.search);
         const url = params.get('url') || '';
         const from = params.get('from') || '';
-        const kind = params.get('kind') === 'comment' ? 'comment' : 'post';
-
-        const titleEl = document.getElementById('redirect-title');
-        const messageEl = document.getElementById('redirect-message');
-        const disclaimerEl = document.getElementById('redirect-disclaimer');
-        if (titleEl) {
-          titleEl.textContent = kind === 'comment' ? '评论外链跳转确认' : '外部链接跳转确认';
-        }
-        if (messageEl) {
-          messageEl.textContent =
-            kind === 'comment'
-              ? '提醒您，即将离开本网站并访问评论中的以下外部链接：'
-              : '提醒您，即将离开本网站并访问文章中的以下外部链接：';
-        }
-        if (disclaimerEl) {
-          disclaimerEl.innerHTML =
-            kind === 'comment'
-              ? '本站不对评论区的任何外部链接内容负责。<br />该链接由评论者提供，不代表本站立场，请自行判断其安全性和真实性。'
-              : '博主只能保证在编写此博文时该链接的有效和安全。<br />请自行确认该链接的有效性和安全性，避免遭受损失。';
-        }
-
         let isValid = false;
         if (url) {
           try {
