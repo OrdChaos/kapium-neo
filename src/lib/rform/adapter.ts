@@ -126,11 +126,12 @@ export function mergeCommentItems(...lists: RformCommentItem[][]): RformCommentI
 }
 
 /**
- * 把扁平评论建成树。
+ * 把扁平评论组织成「单层嵌套」：
  *
- * - 根评论：parentId 为空；
- * - 回复：挂到直接父评论下；
- * - 父评论未加载：作为顶层卡片并标记 orphan，等后续分页加载到父评论后再归并；
+ * - 根评论保持顶层；
+ * - 所有后代回复都挂到所属根评论下，不再继续嵌套；
+ * - replyToNick 记录直接父评论昵称，用于「回复 @xxx」；
+ * - 父评论未加载：作为顶层卡片并标记 orphan；
  * - 置顶根评论优先，其余根评论按时间倒序；回复按时间正序。
  */
 export function buildCommentTree(items: RformCommentItem[]): RformCommentTreeNode[] {
@@ -157,14 +158,27 @@ export function buildCommentTree(items: RformCommentItem[]): RformCommentTreeNod
     }
 
     node.replyToNick = parent.nickname;
-    parent.replies.push(node);
+
+    // 沿 parent 链上溯到根；所有层级都只挂到根评论下。
+    let root = parent;
+    const seen = new Set<string>([node.id]);
+    while (root.parentId && !seen.has(root.id)) {
+      seen.add(root.id);
+      const nextParent = map.get(root.parentId);
+      if (!nextParent) break;
+      root = nextParent;
+    }
+
+    if (root === node) {
+      roots.push(node);
+    } else {
+      root.replies.push(node);
+    }
   }
 
-  const sortReplies = (node: RformCommentTreeNode) => {
-    node.replies.sort((a, b) => timestamp(a) - timestamp(b));
-    for (const reply of node.replies) sortReplies(reply);
-  };
-  for (const root of roots) sortReplies(root);
+  for (const root of roots) {
+    root.replies.sort((a, b) => timestamp(a) - timestamp(b));
+  }
 
   roots.sort((a, b) => {
     if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
