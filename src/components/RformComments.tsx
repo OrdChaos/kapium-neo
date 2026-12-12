@@ -36,7 +36,6 @@ import {
   type RformAuthConfig,
   type RformChallenge,
   type RformCommentItem,
-  type RformCommentTreeNode,
   type RformEmoticonGroup,
   type RformEmoticonMap,
   type RformFormMeta,
@@ -50,7 +49,15 @@ interface FormData {
   content: string;
 }
 
-type NestedComment = RformCommentTreeNode;
+type FlatComment = RformCommentItem & { replyToNick?: string };
+
+function flattenForDisplay(items: RformCommentItem[]): FlatComment[] {
+  const byId = new Map(items.map((item) => [item.id, item.nickname]));
+  return items.map((item) => ({
+    ...item,
+    replyToNick: item.parentId ? byId.get(item.parentId) : undefined,
+  }));
+}
 
 function formatTime(ts: string): string {
   const diff = Date.now() - new Date(ts).getTime();
@@ -787,7 +794,6 @@ function RformCommentForm({
 }
 function CommentItemComponent({
   comment,
-  depth = 0,
   onReply,
   replyingTo,
   onSubmitReply,
@@ -800,8 +806,7 @@ function CommentItemComponent({
   capReloadKey = 0,
   maxContentLength = DEFAULT_CONTENT_MAX_LENGTH,
 }: {
-  comment: NestedComment;
-  depth?: number;
+  comment: FlatComment;
   onReply: (id: string | null) => void;
   replyingTo: string | null;
   onSubmitReply: (
@@ -846,17 +851,9 @@ function CommentItemComponent({
   })();
 
   return (
-    <div
-      id={`comment-${comment.id}`}
-      className={cn(depth > 0 && 'border-border/60 ml-4 border-l pl-4 sm:ml-6 sm:pl-5')}
-    >
-      <div className={cn('flex gap-3', depth === 0 ? 'py-4' : 'py-3')}>
-        <div
-          className={cn(
-            'relative flex shrink-0 overflow-hidden rounded-full',
-            depth === 0 ? 'size-10' : 'size-8',
-          )}
-        >
+    <div id={`comment-${comment.id}`} className="border-border/60 border-b">
+      <div className="flex gap-3 py-4">
+        <div className="relative flex size-10 shrink-0 overflow-hidden rounded-full">
           {comment.emailHash ? (
             <img
               className="aspect-square size-full"
@@ -877,17 +874,12 @@ function CommentItemComponent({
                 href={websiteHref}
                 target="_blank"
                 rel="noopener noreferrer nofollow ugc"
-                className={cn(
-                  'hover:text-primary font-semibold transition-colors',
-                  depth > 0 && 'text-sm',
-                )}
+                className="hover:text-primary font-semibold transition-colors"
               >
                 {comment.nickname}
               </a>
             ) : (
-              <span className={cn('font-semibold', depth > 0 && 'text-sm')}>
-                {comment.nickname}
-              </span>
+              <span className="font-semibold">{comment.nickname}</span>
             )}
             {comment.isPinned ? (
               <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs">
@@ -919,7 +911,6 @@ function CommentItemComponent({
             className={cn(
               'text-foreground prose prose-sm dark:prose-invert mt-1 max-w-none',
               '[&>p]:my-0.5 [&>p:first-child]:mt-0 [&>p:last-child]:mb-0',
-              depth > 0 && 'text-sm',
             )}
           >
             {comment.replyToNick && (
@@ -998,37 +989,14 @@ function CommentItemComponent({
           />
         </div>
       </div>
-
-      {comment.replies.map((reply) => (
-        <CommentItemComponent
-          key={reply.id}
-          comment={reply}
-          depth={depth + 1}
-          onReply={onReply}
-          replyingTo={replyingTo}
-          onSubmitReply={onSubmitReply}
-          onCancelReply={onCancelReply}
-          loading={loading}
-          conf={conf}
-          challenge={challenge}
-          emoticonGroups={emoticonGroups}
-          emoticonMap={emoticonMap}
-          capReloadKey={capReloadKey}
-          maxContentLength={maxContentLength}
-        />
-      ))}
     </div>
   );
-}
-
-function countComments(nodes: RformCommentTreeNode[]): number {
-  return nodes.reduce((total, node) => total + 1 + countComments(node.replies), 0);
 }
 
 export default function RformComments({ path }: { path: string }) {
   const [client] = useState(() => createRformClient());
   const [conf] = useState<FrontendConf>(DEFAULT_CONF);
-  const [comments, setComments] = useState<NestedComment[]>([]);
+  const [comments, setComments] = useState<FlatComment[]>([]);
   const [meta, setMeta] = useState<RformFormMeta | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -1082,7 +1050,7 @@ export default function RformComments({ path }: { path: string }) {
           if (!feed) return;
           const snapshot = await feed.loadMore();
           if (snapshot) {
-            setComments(snapshot.tree);
+            setComments(flattenForDisplay(snapshot.items));
             setHasMore(snapshot.hasMore);
           }
           return;
@@ -1094,7 +1062,7 @@ export default function RformComments({ path }: { path: string }) {
         const snapshot = await feed.init();
         feedRef.current = feed;
         setMeta(snapshot.meta);
-        setComments(snapshot.tree);
+        setComments(flattenForDisplay(snapshot.items));
         setHasMore(snapshot.hasMore);
         setError(null);
       } catch (err) {
@@ -1269,7 +1237,7 @@ export default function RformComments({ path }: { path: string }) {
     [meta],
   );
 
-  const totalComments = countComments(comments);
+  const totalComments = comments.length;
 
   return (
     <div className="w-full" suppressHydrationWarning>
