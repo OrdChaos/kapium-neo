@@ -303,12 +303,12 @@ const MARKDOWN_COMPONENTS = {
   },
 };
 
-function buildGravatarUrl(md5: string | null, conf: FrontendConf): string | undefined {
-  if (!md5) return undefined;
+function buildAvatarUrl(hash: string | null, conf: FrontendConf): string | undefined {
+  if (!hash) return undefined;
   const g = conf.gravatar ?? {};
   const mirror = g.mirror ?? 'https://www.gravatar.com/avatar/';
   const params = g.params ?? 'd=identicon&s=80';
-  return `${mirror.replace(/\/?$/, '/')}${md5}?${params}`;
+  return `${mirror.replace(/\/?$/, '/')}${hash}?${params}`;
 }
 
 interface EmoticonItem {
@@ -862,10 +862,10 @@ function CommentItemComponent({
             depth === 0 ? 'size-10' : 'size-8',
           )}
         >
-          {comment.emailMd5 ? (
+          {comment.emailHash ? (
             <img
               className="aspect-square size-full"
-              src={buildGravatarUrl(comment.emailMd5, conf)}
+              src={buildAvatarUrl(comment.emailHash, conf)}
               alt={comment.nickname}
             />
           ) : (

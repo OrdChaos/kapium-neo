@@ -23,7 +23,7 @@ export interface RformCommentItem {
   likes: number;
   dislikes: number;
   userVote: 1 | -1 | 0;
-  emailMd5: string | null;
+  emailHash: string | null;
   ipRegion: string;
   ua: string;
   badgeName: string;
@@ -74,7 +74,7 @@ export function adaptResult(item: RformResultItem, pageKey: string): RformCommen
   const status = mapStatus(item.status);
   const parentId = asString(fields.reply_to_id) || null;
   const rootId = asString(fields.root_id) || null;
-  const emailMd5 = asString(fields.email_encrypted);
+  const emailHash = asString(fields.email_encrypted);
 
   return {
     id: item.id,
@@ -91,7 +91,7 @@ export function adaptResult(item: RformResultItem, pageKey: string): RformCommen
     likes: 0,
     dislikes: 0,
     userVote: 0,
-    emailMd5: /^[a-f0-9]{32}$/i.test(emailMd5) ? emailMd5.toLowerCase() : null,
+    emailHash: /^[a-f0-9]{64}$/i.test(emailHash) ? emailHash.toLowerCase() : null,
     ipRegion: asString(fields.ip_region),
     ua: asString(fields.ua),
     badgeName: asString(fields.badge_name) || (isAdmin ? rformConfig.adminBadgeName : ''),
