@@ -102,6 +102,7 @@ import ChevronLeft from '@lucide/astro/icons/chevron-left';
           try {
             const urlObj = new URL(url);
             isValid =
+              (urlObj.protocol === 'http:' || urlObj.protocol === 'https:') &&
               urlObj.hostname !== window.location.hostname &&
               urlObj.hostname !== 'localhost' &&
               urlObj.hostname !== '127.0.0.1';
@@ -110,7 +111,16 @@ import ChevronLeft from '@lucide/astro/icons/chevron-left';
           }
         }
 
-        const backUrl = from || '/';
+        // from 只接受本站路径，避免 javascript:/外站地址进入取消按钮。
+        let backUrl = '/';
+        if (from) {
+          try {
+            const fromObj = new URL(from, window.location.origin);
+            if (fromObj.origin === window.location.origin) {
+              backUrl = fromObj.pathname + fromObj.search + fromObj.hash;
+            }
+          } catch {}
+        }
 
         const onCancel = (e: Event) => {
           e.preventDefault();
