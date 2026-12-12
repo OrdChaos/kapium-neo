@@ -253,7 +253,9 @@ function sanitizeHtml(html: string): string {
 }
 
 const ALLOWED_IMAGE_HOST = 'www.ordchaos.com';
-const REDIRECT_COMMENT = '/redirect-comment/';
+const REDIRECT_COMMENT = '/redirect/';
+const commentRedirectUrl = (url: string) =>
+  `${REDIRECT_COMMENT}?kind=comment&url=${encodeURIComponent(url)}`;
 
 const TRUSTED_HOST_SUFFIXES = ['ordchaos.com', 'ordchaos.top'];
 
@@ -286,11 +288,7 @@ const MARKDOWN_COMPONENTS = {
     } catch {}
     if (needsRedirect) {
       return (
-        <a
-          href={`${REDIRECT_COMMENT}?url=${encodeURIComponent(href)}`}
-          rel="nofollow ugc"
-          {...rest}
-        >
+        <a href={commentRedirectUrl(href)} rel="nofollow ugc" {...rest}>
           {children}
         </a>
       );
@@ -842,9 +840,7 @@ function CommentItemComponent({
       const parsed = new URL(website);
       const host = typeof window !== 'undefined' ? window.location.hostname : '';
       const isExternal = !!host && parsed.hostname !== host;
-      return isExternal && !isTrustedHost(parsed.hostname)
-        ? `${REDIRECT_COMMENT}?url=${encodeURIComponent(website)}`
-        : website;
+      return isExternal && !isTrustedHost(parsed.hostname) ? commentRedirectUrl(website) : website;
     } catch {
       return undefined;
     }

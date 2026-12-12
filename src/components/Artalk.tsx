@@ -284,7 +284,9 @@ function sanitizeHtml(html: string): string {
 }
 
 const ALLOWED_IMAGE_HOST = 'www.ordchaos.com';
-const REDIRECT_COMMENT = '/redirect-comment/';
+const REDIRECT_COMMENT = '/redirect/';
+const commentRedirectUrl = (url: string) =>
+  `${REDIRECT_COMMENT}?kind=comment&url=${encodeURIComponent(url)}`;
 
 const TRUSTED_HOST_SUFFIXES = ['ordchaos.com', 'ordchaos.top'];
 
@@ -317,11 +319,7 @@ const MARKDOWN_COMPONENTS = {
     } catch {}
     if (needsRedirect) {
       return (
-        <a
-          href={`${REDIRECT_COMMENT}?url=${encodeURIComponent(href)}`}
-          rel="nofollow ugc"
-          {...rest}
-        >
+        <a href={commentRedirectUrl(href)} rel="nofollow ugc" {...rest}>
           {children}
         </a>
       );
@@ -1076,13 +1074,7 @@ function CommentItemComponent({
                 }
                 return (
                   <a
-                    href={
-                      safe
-                        ? needsRedirect
-                          ? `${REDIRECT_COMMENT}?url=${encodeURIComponent(safe)}`
-                          : safe
-                        : undefined
-                    }
+                    href={safe ? (needsRedirect ? commentRedirectUrl(safe) : safe) : undefined}
                     target={needsRedirect ? undefined : '_blank'}
                     rel="noopener noreferrer nofollow ugc"
                     className={cn(
